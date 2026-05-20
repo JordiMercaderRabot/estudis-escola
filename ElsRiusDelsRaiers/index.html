@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Els Rius dels Raiers - Mapa Interactiu</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --pallaresa:#00BFFF;
+    --ribagor:#00E676;
+    --segre:#FF6D00;
+    --bg:#0a1628;
+    --card:#162038;
+    --text:#e8eaf6;
+    --accent:#FFD600;
+  }
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  /* HEADER */
+  header{
+    background:linear-gradient(135deg,#1a237e,#283593);
+    padding:16px 24px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:12px;
+    box-shadow:0 4px 20px rgba(0,0,0,.4);
+    position:sticky;top:0;z-index:100;
+  }
+  header h1{
+    font-size:clamp(1.2rem,4vw,1.8rem);
+    background:linear-gradient(90deg,var(--pallaresa),var(--ribagor),var(--segre));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    background-clip:text;
+  }
+  header h1 span{font-size:.7em;opacity:.8;-webkit-text-fill-color:var(--text);}
+  .nav-btns{display:flex;gap:8px}
+  .nav-btn{
+    padding:10px 24px;border-radius:30px;border:2px solid transparent;
+    font-size:1rem;font-weight:700;cursor:pointer;
+    transition:all .3s;color:#fff;
+  }
+  .nav-btn.map-btn{background:linear-gradient(135deg,#1565C0,#1976D2)}
+  .nav-btn.quiz-btn{background:linear-gradient(135deg,#E65100,#FF6D00)}
+  .nav-btn.active{border-color:var(--accent);transform:scale(1.05);box-shadow:0 0 15px rgba(255,214,0,.4)}
+  .nav-btn:hover{transform:scale(1.08);filter:brightness(1.15)}
+
+  /* VIEWS */
+  .view{display:none;animation:fadeIn .5s}
+  .view.active{display:flex}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+  /* MAP VIEW */
+  #mapView{
+    flex-direction:row;flex-wrap:wrap;gap:20px;
+    padding:20px;justify-content:center;align-items:flex-start;
+  }
+  .map-container{
+    flex:1 1 500px;max-width:700px;
+    background:var(--card);border-radius:20px;
+    padding:20px;box-shadow:0 8px 30px rgba(0,0,0,.3);
+    position:relative;
+  }
+  .map-container svg{width:100%;height:auto}
+
+  /* River paths */
+  .river{
+    fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;
+    cursor:pointer;transition:stroke-width .3s,opacity .3s,filter .3s;
+    filter:drop-shadow(0 0 4px currentColor);
+  }
+  .river:hover,.river.active{stroke-width:7;filter:drop-shadow(0 0 12px currentColor)}
+  .river.dimmed{opacity:.2;stroke-width:3}
+  .river-pallaresa{stroke:var(--pallaresa)}
+  .river-ribagor{stroke:var(--ribagor)}
+  .river-segre{stroke:var(--segre)}
+
+  /* Animated water flow */
+  .river{stroke-dasharray:12 6}
+  @keyframes flow{to{stroke-dashoffset:-36}}
+  .river{animation:flow 1.5s linear infinite}
+
+  /* Points of interest */
+  .poi{cursor:pointer;transition:transform .3s}
+  .poi:hover{transform:scale(1.3)}
+  .poi-label{
+    font-size:9px;font-weight:700;fill:#fff;
+    pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.8);
+  }
+
+  /* INFO PANEL */
+  .info-panel{
+    flex:1 1 320px;max-width:420px;
+  }
+  .info-card{
+    background:var(--card);border-radius:20px;
+    padding:24px;box-shadow:0 8px 30px rgba(0,0,0,.3);
+    border-left:5px solid transparent;
+    transition:all .4s;
+  }
+  .info-card.pallaresa-card{border-color:var(--pallaresa)}
+  .info-card.ribagor-card{border-color:var(--ribagor)}
+  .info-card.segre-card{border-color:var(--segre)}
+  .info-card h2{font-size:1.5rem;margin-bottom:16px}
+  .info-card .empty{text-align:center;padding:40px 0;opacity:.5;font-size:1.1rem}
+  .info-row{
+    display:flex;align-items:flex-start;gap:12px;
+    margin-bottom:14px;padding:10px 14px;
+    background:rgba(255,255,255,.05);border-radius:12px;
+    transition:background .3s;
+  }
+  .info-row:hover{background:rgba(255,255,255,.1)}
+  .info-icon{font-size:1.5rem;flex-shrink:0;width:36px;text-align:center}
+  .info-label{font-size:.75rem;opacity:.6;text-transform:uppercase;letter-spacing:1px}
+  .info-value{font-size:1rem;font-weight:600;margin-top:2px}
+
+  /* River selector buttons */
+  .river-btns{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+  .river-btn{
+    flex:1;padding:10px;border-radius:14px;border:2px solid;
+    font-weight:700;font-size:.9rem;cursor:pointer;
+    background:transparent;color:#fff;transition:all .3s;
+    min-width:100px;text-align:center;
+  }
+  .river-btn:hover,.river-btn.active{color:#000;transform:scale(1.03)}
+  .river-btn.btn-pallaresa{border-color:var(--pallaresa)}
+  .river-btn.btn-pallaresa:hover,.river-btn.btn-pallaresa.active{background:var(--pallaresa)}
+  .river-btn.btn-ribagor{border-color:var(--ribagor)}
+  .river-btn.btn-ribagor:hover,.river-btn.btn-ribagor.active{background:var(--ribagor)}
+  .river-btn.btn-segre{border-color:var(--segre)}
+  .river-btn.btn-segre:hover,.river-btn.btn-segre.active{background:var(--segre)}
+
+  /* Comparison table */
+  .compare-table{
+    width:100%;border-collapse:separate;border-spacing:0;
+    margin-top:16px;border-radius:14px;overflow:hidden;
+    background:rgba(255,255,255,.03);
+  }
+  .compare-table th,.compare-table td{
+    padding:10px 12px;text-align:left;font-size:.85rem;
+  }
+  .compare-table th{
+    background:rgba(255,255,255,.08);font-size:.7rem;
+    text-transform:uppercase;letter-spacing:1px;opacity:.7;
+  }
+  .compare-table tr:hover td{background:rgba(255,255,255,.05)}
+  .compare-dot{
+    display:inline-block;width:10px;height:10px;border-radius:50%;
+    margin-right:6px;vertical-align:middle;
+  }
+
+  /* QUIZ VIEW */
+  #quizView{
+    flex-direction:column;align-items:center;
+    padding:20px;gap:20px;max-width:700px;margin:0 auto;
+  }
+  .quiz-header{
+    display:flex;align-items:center;justify-content:space-between;
+    width:100%;gap:12px;flex-wrap:wrap;
+  }
+  .score-box{
+    background:linear-gradient(135deg,#1a237e,#283593);
+    padding:12px 24px;border-radius:16px;
+    display:flex;align-items:center;gap:8px;
+    font-size:1.1rem;font-weight:700;
+    box-shadow:0 4px 15px rgba(0,0,0,.3);
+  }
+  .stars{display:flex;gap:4px;margin-top:4px}
+  .star{font-size:1.5rem;transition:all .3s}
+  .star.earned{animation:popIn .4s}
+  @keyframes popIn{0%{transform:scale(0)}50%{transform:scale(1.4)}100%{transform:scale(1)}}
+
+  .progress-bar{
+    width:100%;height:12px;background:rgba(255,255,255,.1);
+    border-radius:10px;overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;border-radius:10px;transition:width .5s;
+    background:linear-gradient(90deg,var(--pallaresa),var(--ribagor),var(--segre));
+  }
+
+  .question-card{
+    background:var(--card);border-radius:20px;
+    padding:30px;width:100%;
+    box-shadow:0 8px 30px rgba(0,0,0,.3);
+    text-align:center;
+  }
+  .question-num{
+    font-size:.8rem;text-transform:uppercase;letter-spacing:2px;
+    opacity:.5;margin-bottom:8px;
+  }
+  .question-text{
+    font-size:clamp(1.1rem,3vw,1.4rem);font-weight:700;
+    margin-bottom:24px;line-height:1.4;
+  }
+  .question-river-tag{
+    display:inline-block;padding:4px 14px;border-radius:20px;
+    font-size:.8rem;font-weight:700;margin-bottom:12px;
+  }
+
+  .options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:500px){.options{grid-template-columns:1fr}}
+  .option-btn{
+    padding:16px 20px;border-radius:16px;border:2px solid rgba(255,255,255,.15);
+    background:rgba(255,255,255,.05);color:#fff;
+    font-size:1rem;font-weight:600;cursor:pointer;
+    transition:all .3s;text-align:center;
+  }
+  .option-btn:hover{background:rgba(255,255,255,.12);transform:scale(1.03);border-color:rgba(255,255,255,.3)}
+  .option-btn.correct{
+    background:linear-gradient(135deg,#1b5e20,#2e7d32)!important;
+    border-color:#4CAF50!important;
+    animation:pulse .5s;
+  }
+  .option-btn.wrong{
+    background:linear-gradient(135deg,#b71c1c,#c62828)!important;
+    border-color:#f44336!important;
+    animation:shake .5s;
+  }
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+  .feedback{
+    font-size:1.3rem;font-weight:700;margin-top:16px;
+    min-height:40px;transition:all .3s;
+  }
+  .feedback.correct-fb{color:#4CAF50}
+  .feedback.wrong-fb{color:#f44336}
+
+  .quiz-end{text-align:center}
+  .quiz-end h2{font-size:2rem;margin-bottom:12px}
+  .quiz-end .big-score{font-size:3rem;font-weight:900;margin:16px 0}
+  .quiz-end .msg{font-size:1.2rem;margin-bottom:24px;opacity:.8}
+  .restart-btn{
+    padding:14px 40px;border-radius:30px;border:none;
+    background:linear-gradient(135deg,var(--segre),#FF8F00);
+    color:#fff;font-size:1.1rem;font-weight:700;cursor:pointer;
+    transition:all .3s;
+  }
+  .restart-btn:hover{transform:scale(1.08);filter:brightness(1.15)}
+
+  /* Confetti */
+  .confetti-container{
+    position:fixed;top:0;left:0;width:100%;height:100%;
+    pointer-events:none;z-index:1000;overflow:hidden;
+  }
+  .confetti{
+    position:absolute;width:10px;height:10px;
+    animation:confettiFall 2s ease-out forwards;
+  }
+  @keyframes confettiFall{
+    0%{transform:translateY(-10px) rotate(0deg) scale(1);opacity:1}
+    100%{transform:translateY(100vh) rotate(720deg) scale(0);opacity:0}
+  }
+
+  /* Legend */
+  .legend{
+    display:flex;gap:16px;justify-content:center;
+    margin-top:12px;flex-wrap:wrap;
+  }
+  .legend-item{display:flex;align-items:center;gap:6px;font-size:.8rem;font-weight:600}
+  .legend-dot{width:14px;height:14px;border-radius:50%}
+
+  /* Tooltips */
+  .tooltip{
+    position:absolute;background:#1a237e;color:#fff;
+    padding:6px 12px;border-radius:8px;font-size:.75rem;
+    font-weight:600;pointer-events:none;white-space:nowrap;
+    box-shadow:0 4px 12px rgba(0,0,0,.5);
+    opacity:0;transition:opacity .2s;z-index:50;
+  }
+  .tooltip.show{opacity:1}
+
+  /* SVG data labels on map */
+  .svg-data-label{
+    font-size:8px;fill:#fff;font-weight:600;
+    opacity:0;transition:opacity .4s;
+    pointer-events:none;
+    text-shadow:0 1px 4px rgba(0,0,0,.9);
+  }
+  .svg-data-label.show{opacity:1}
+  .svg-data-box{
+    opacity:0;transition:opacity .4s;pointer-events:none;
+  }
+  .svg-data-box.show{opacity:1}
+
+  /* Journey animation overlay river */
+  .river-journey{
+    fill:none;stroke-linecap:round;stroke-linejoin:round;
+    stroke-width:8;opacity:0;
+    filter:drop-shadow(0 0 8px currentColor);
+    pointer-events:none;
+  }
+  .river-journey.animating{opacity:1}
+
+  /* Waypoint markers that pop in */
+  .waypoint{opacity:0;transition:opacity .4s,transform .4s;pointer-events:none}
+  .waypoint.show{opacity:1}
+  @keyframes waypointPop{0%{transform:scale(0)}60%{transform:scale(1.3)}100%{transform:scale(1)}}
+  .waypoint.pop{animation:waypointPop .5s ease-out forwards}
+
+  /* Play button */
+  .play-btn{
+    display:none;padding:12px 28px;border-radius:30px;border:none;
+    font-size:1rem;font-weight:700;cursor:pointer;
+    color:#fff;transition:all .3s;margin-top:12px;
+    box-shadow:0 4px 15px rgba(0,0,0,.3);
+  }
+  .play-btn:hover{transform:scale(1.08);filter:brightness(1.2)}
+  .play-btn.visible{display:inline-flex;align-items:center;gap:8px}
+  .play-btn.playing{opacity:.5;pointer-events:none}
+
+  /* Final km badge on map */
+  .km-badge{
+    opacity:0;transition:opacity .5s;pointer-events:none;
+  }
+  .km-badge.show{opacity:1}
+  @keyframes kmPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+  .km-badge.show{animation:kmPulse .8s ease-in-out 2}
+
+  /* Info rows animate in */
+  .info-row{opacity:0;transform:translateX(-20px);transition:opacity .4s,transform .4s}
+  .info-row.show{opacity:1;transform:translateX(0)}
+
+  /* Difficulty selector */
+  .difficulty-selector{
+    display:flex;gap:8px;margin-bottom:12px;justify-content:center;flex-wrap:wrap;
+  }
+  .diff-btn{
+    padding:10px 20px;border-radius:16px;border:2px solid;
+    font-weight:700;font-size:.9rem;cursor:pointer;
+    background:transparent;color:#fff;transition:all .3s;
+  }
+  .diff-btn:hover,.diff-btn.active{color:#000;transform:scale(1.05)}
+  .diff-btn.easy{border-color:#4CAF50}
+  .diff-btn.easy:hover,.diff-btn.easy.active{background:#4CAF50}
+  .diff-btn.medium{border-color:#FF9800}
+  .diff-btn.medium:hover,.diff-btn.medium.active{background:#FF9800}
+  .diff-btn.hard{border-color:#f44336}
+  .diff-btn.hard:hover,.diff-btn.hard.active{background:#f44336}
+  .diff-btn.expert{border-color:#9C27B0}
+  .diff-btn.expert:hover,.diff-btn.expert.active{background:#9C27B0}
+  .diff-label{
+    text-align:center;font-size:.85rem;opacity:.6;margin-bottom:4px;
+  }
+  .level-badge{
+    display:inline-block;padding:4px 12px;border-radius:12px;
+    font-size:.75rem;font-weight:700;color:#000;
+  }
+  .timer-bar{
+    width:100%;height:6px;background:rgba(255,255,255,.1);
+    border-radius:6px;overflow:hidden;margin-top:8px;
+  }
+  .timer-fill{
+    height:100%;border-radius:6px;transition:width .1s linear;
+    background:linear-gradient(90deg,#4CAF50,#FF9800,#f44336);
+  }
+  .streak-badge{
+    background:linear-gradient(135deg,#FF6D00,#FFD600);
+    color:#000;padding:6px 14px;border-radius:20px;
+    font-weight:800;font-size:.9rem;
+    animation:pulse .6s infinite alternate;
+  }
+
+  /* Responsive */
+  @media(max-width:768px){
+    #mapView{flex-direction:column;align-items:center}
+    .info-panel{max-width:100%}
+    .map-container{max-width:100%}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Els Rius dels Raiers <span>&#x1F3D4;&#xFE0F;</span></h1>
+  <div class="nav-btns">
+    <button class="nav-btn map-btn active" onclick="showView('map')">&#x1F5FA;&#xFE0F; Mapa</button>
+    <button class="nav-btn quiz-btn" onclick="showView('quiz')">&#x1F3AE; Joc</button>
+  </div>
+</header>
+
+<!-- MAP VIEW -->
+<div id="mapView" class="view active">
+  <div class="map-container">
+    <svg viewBox="0 0 500 450" xmlns="http://www.w3.org/2000/svg">
+      <!-- Catalunya silhouette (simplified) -->
+      <path d="M60,120 L80,80 L120,50 L160,30 L200,20 L250,15 L300,20 L340,35 L370,25 L400,30 L430,50 L450,80 L460,120 L465,160 L460,200 L450,240 L440,270 L420,300 L400,330 L380,350 L350,370 L320,385 L290,395 L260,400 L230,405 L200,410 L170,415 L140,410 L120,400 L100,380 L80,350 L65,310 L55,270 L50,230 L48,190 L50,155 Z"
+        fill="#1a237e" stroke="#3949ab" stroke-width="2" opacity=".3"/>
+
+      <!-- Comarques labels (faint) -->
+      <text x="130" y="75" fill="rgba(255,255,255,.15)" font-size="9" font-weight="600">Vall d'Aran</text>
+      <text x="220" y="60" fill="rgba(255,255,255,.15)" font-size="9" font-weight="600">Cerdanya</text>
+      <text x="170" y="140" fill="rgba(255,255,255,.15)" font-size="9" font-weight="600">Pallars Sobirà</text>
+      <text x="110" y="180" fill="rgba(255,255,255,.15)" font-size="9" font-weight="600">Pallars Jussà</text>
+      <text x="70" y="200" fill="rgba(255,255,255,.15)" font-size="9" font-weight="600">Alta Ribagorça</text>
+      <text x="240" y="180" fill="rgba(255,255,255,.15)" font-size="9" font-weight="600">Alt Urgell</text>
+      <text x="180" y="270" fill="rgba(255,255,255,.15)" font-size="9" font-weight="600">Noguera</text>
+      <text x="200" y="350" fill="rgba(255,255,255,.15)" font-size="9" font-weight="600">Segrià</text>
+
+      <!-- RIU SEGRE (longest, main river) -->
+      <path class="river river-segre" id="riverSegre" data-river="segre"
+        d="M300,45 C290,70 280,95 270,120 C260,145 245,170 235,200 C225,230 215,260 210,290 C205,310 200,340 195,365 C190,380 185,395 175,410"/>
+
+      <!-- RIU NOGUERA PALLARESA -->
+      <path class="river river-pallaresa" id="riverPallaresa" data-river="pallaresa"
+        d="M155,55 C160,80 165,100 170,125 C175,150 180,170 185,195 C190,215 195,235 200,255 C205,270 208,285 210,290"/>
+
+      <!-- RIU NOGUERA RIBAGORÇANA -->
+      <path class="river river-ribagor" id="riverRibagor" data-river="ribagor"
+        d="M110,60 C115,85 118,105 122,130 C126,155 130,175 135,200 C140,225 148,255 155,280 C162,305 170,330 178,350 C185,365 190,375 195,385"/>
+
+      <!-- Naixements (sources) -->
+      <g class="poi" data-river="pallaresa" onclick="selectRiver('pallaresa')">
+        <circle cx="155" cy="55" r="8" fill="var(--pallaresa)" stroke="#fff" stroke-width="2"/>
+        <text x="155" y="58" text-anchor="middle" fill="#000" font-size="10" font-weight="900">&#x26F0;</text>
+        <text class="poi-label" x="155" y="42">Pla de Beret</text>
+      </g>
+
+      <g class="poi" data-river="ribagor" onclick="selectRiver('ribagor')">
+        <circle cx="110" cy="60" r="8" fill="var(--ribagor)" stroke="#fff" stroke-width="2"/>
+        <text x="110" y="63" text-anchor="middle" fill="#000" font-size="10" font-weight="900">&#x26F0;</text>
+        <text class="poi-label" x="110" y="47">Molières</text>
+      </g>
+
+      <g class="poi" data-river="segre" onclick="selectRiver('segre')">
+        <circle cx="300" cy="45" r="8" fill="var(--segre)" stroke="#fff" stroke-width="2"/>
+        <text x="300" y="48" text-anchor="middle" fill="#000" font-size="10" font-weight="900">&#x26F0;</text>
+        <text class="poi-label" x="300" y="32">Llo</text>
+      </g>
+
+      <!-- Desembocadures -->
+      <g class="poi" data-river="pallaresa" onclick="selectRiver('pallaresa')">
+        <circle cx="210" cy="290" r="7" fill="var(--pallaresa)" stroke="#fff" stroke-width="2" opacity=".8"/>
+        <text x="210" y="293" text-anchor="middle" fill="#000" font-size="9" font-weight="900">&#x2192;</text>
+        <text class="poi-label" x="225" y="288">Camarasa</text>
+      </g>
+
+      <g class="poi" data-river="ribagor" onclick="selectRiver('ribagor')">
+        <circle cx="195" cy="385" r="7" fill="var(--ribagor)" stroke="#fff" stroke-width="2" opacity=".8"/>
+        <text x="195" y="388" text-anchor="middle" fill="#000" font-size="9" font-weight="900">&#x2192;</text>
+        <text class="poi-label" x="210" y="383">Corbins</text>
+      </g>
+
+      <g class="poi" data-river="segre" onclick="selectRiver('segre')">
+        <circle cx="175" cy="410" r="7" fill="var(--segre)" stroke="#fff" stroke-width="2" opacity=".8"/>
+        <text x="175" y="413" text-anchor="middle" fill="#000" font-size="9" font-weight="900">&#x2192;</text>
+        <text class="poi-label" x="145" y="420">Mequinensa</text>
+      </g>
+
+      <!-- Confluences arrow -->
+      <text x="215" y="302" fill="rgba(255,255,255,.3)" font-size="8" font-style="italic">confluència</text>
+
+      <!-- Journey overlay paths (drawn progressively) -->
+      <path class="river-journey" id="journey-pallaresa" stroke="var(--pallaresa)"
+        d="M155,55 C160,80 165,100 170,125 C175,150 180,170 185,195 C190,215 195,235 200,255 C205,270 208,285 210,290"/>
+      <path class="river-journey" id="journey-ribagor" stroke="var(--ribagor)"
+        d="M110,60 C115,85 118,105 122,130 C126,155 130,175 135,200 C140,225 148,255 155,280 C162,305 170,330 178,350 C185,365 190,375 195,385"/>
+      <path class="river-journey" id="journey-segre" stroke="var(--segre)"
+        d="M300,45 C290,70 280,95 270,120 C260,145 245,170 235,200 C225,230 215,260 210,290 C205,310 200,340 195,365 C190,380 185,395 175,410"/>
+
+      <!-- Dynamic waypoints container (filled by JS) -->
+      <g id="waypointsLayer"></g>
+
+      <!-- Final km badge (filled by JS) -->
+      <g id="kmBadge" class="km-badge"></g>
+    </svg>
+
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--pallaresa)"></div>N. Pallaresa</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--ribagor)"></div>N. Ribagorçana</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--segre)"></div>Segre</div>
+    </div>
+  </div>
+
+  <div class="info-panel">
+    <div class="river-btns">
+      <button class="river-btn btn-pallaresa" onclick="selectRiver('pallaresa')">N. Pallaresa</button>
+      <button class="river-btn btn-ribagor" onclick="selectRiver('ribagor')">N. Ribagorçana</button>
+      <button class="river-btn btn-segre" onclick="selectRiver('segre')">Segre</button>
+    </div>
+
+    <div class="info-card" id="infoCard">
+      <div class="empty" id="infoEmpty">
+        &#x1F449; Clica un riu al mapa o als botons per veure les dades!
+      </div>
+      <div id="infoContent" style="display:none">
+        <h2 id="infoTitle"></h2>
+        <div style="text-align:center">
+          <button class="play-btn" id="playBtn" onclick="playJourney()">&#x25B6;&#xFE0F; Recórrer el riu</button>
+        </div>
+        <div class="info-row" id="infoRow0"><div class="info-icon">&#x26F0;&#xFE0F;</div><div><div class="info-label">Naixement</div><div class="info-value" id="infoNaix"></div></div></div>
+        <div class="info-row" id="infoRow1"><div class="info-icon">&#x27A1;&#xFE0F;</div><div><div class="info-label">Desembocadura</div><div class="info-value" id="infoDesemb"></div></div></div>
+        <div class="info-row" id="infoRow2"><div class="info-icon">&#x1F4CF;</div><div><div class="info-label">Longitud</div><div class="info-value" id="infoLong"></div></div></div>
+        <div class="info-row" id="infoRow3"><div class="info-icon">&#x1F30A;</div><div><div class="info-label">Afluent de</div><div class="info-value" id="infoAfluent"></div></div></div>
+        <div class="info-row" id="infoRow4"><div class="info-icon">&#x1F5FA;&#xFE0F;</div><div><div class="info-label">Comarques</div><div class="info-value" id="infoComarques"></div></div></div>
+      </div>
+    </div>
+
+    <!-- Comparison table -->
+    <div style="margin-top:16px">
+      <table class="compare-table">
+        <thead>
+          <tr><th>Riu</th><th>Longitud</th><th>Neix a</th><th>Desemboca a</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="compare-dot" style="background:var(--pallaresa)"></span>N. Pallaresa</td>
+            <td>154 km</td><td>Pla de Beret</td><td>Segre (Camarasa)</td>
+          </tr>
+          <tr>
+            <td><span class="compare-dot" style="background:var(--ribagor)"></span>N. Ribagorçana</td>
+            <td>133 km</td><td>Molières</td><td>Segre (Corbins)</td>
+          </tr>
+          <tr>
+            <td><span class="compare-dot" style="background:var(--segre)"></span>Segre</td>
+            <td>265 km</td><td>Llo</td><td>Ebre (Mequinensa)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- QUIZ VIEW -->
+<div id="quizView" class="view">
+  <div id="quizStart" style="width:100%;max-width:600px">
+    <div class="question-card" style="text-align:center">
+      <h2 style="margin-bottom:8px">&#x1F3AE; Mode Joc</h2>
+      <p style="opacity:.6;margin-bottom:20px">Tria el nivell de dificultat</p>
+      <div class="difficulty-selector">
+        <button class="diff-btn easy active" onclick="setDifficulty('easy',this)">&#x1F7E2; Fàcil</button>
+        <button class="diff-btn medium" onclick="setDifficulty('medium',this)">&#x1F7E0; Mitjà</button>
+        <button class="diff-btn hard" onclick="setDifficulty('hard',this)">&#x1F534; Difícil</button>
+        <button class="diff-btn expert" onclick="setDifficulty('expert',this)">&#x1F7E3; Expert</button>
+      </div>
+      <div id="diffDesc" style="font-size:.85rem;opacity:.7;margin-bottom:20px">Preguntes bàsiques sobre cada riu</div>
+      <button class="restart-btn" onclick="startQuiz()" style="font-size:1.2rem;padding:16px 50px">&#x1F680; Començar!</button>
+    </div>
+  </div>
+  <div id="quizGame" style="display:none;width:100%;max-width:600px">
+    <div class="quiz-header">
+      <div class="score-box">&#x2B50; <span id="scoreNum">0</span> / <span id="totalNum">7</span></div>
+      <div id="streakBadge" style="display:none" class="streak-badge">&#x1F525; x<span id="streakNum">0</span></div>
+      <div class="stars" id="starsContainer"></div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div id="timerBarContainer" class="timer-bar" style="display:none"><div class="timer-fill" id="timerFill" style="width:100%"></div></div>
+    <div class="question-card" id="questionCard"></div>
+  </div>
+</div>
+
+<!-- Confetti container -->
+<div class="confetti-container" id="confettiContainer"></div>
+
+<script>
+// === RIVER DATA ===
+const rivers = {
+  pallaresa: {
+    nom: "Noguera Pallaresa",
+    color: "#00BFFF",
+    naix: "Pla de Beret",
+    comarcaNaix: "Vall d'Aran",
+    desemboca: "Riu Segre, al pantà de Camarasa",
+    desembocaLloc: "Camarasa",
+    desembocaRiu: "Segre",
+    longitud: 154,
+    afluent: "Segre",
+    comarques: ["Vall d'Aran", "Pallars Jussà", "Pallars Sobirà", "Noguera"],
+    comarquesText: "Vall d'Aran, Pallars Jussà, Pallars Sobirà i Noguera"
+  },
+  ribagor: {
+    nom: "Noguera Ribagorçana",
+    color: "#00E676",
+    naix: "Barranc de Molières",
+    comarcaNaix: "Vall d'Aran",
+    desemboca: "Riu Segre, a Corbins",
+    desembocaLloc: "Corbins",
+    desembocaRiu: "Segre",
+    longitud: 133,
+    afluent: "Segre",
+    comarques: ["Vall d'Aran", "Alta Ribagorça", "Pallars Jussà", "Noguera", "Segrià"],
+    comarquesText: "Vall d'Aran, Alta Ribagorça, Pallars Jussà, Noguera i Segrià"
+  },
+  segre: {
+    nom: "Segre",
+    color: "#FF6D00",
+    naix: "Llo",
+    comarcaNaix: "Alta Cerdanya",
+    desemboca: "Riu Ebre, a Mequinensa",
+    desembocaLloc: "Mequinensa",
+    desembocaRiu: "Ebre",
+    longitud: 265,
+    afluent: "Ebre",
+    comarques: ["Cerdanya", "Alt Urgell", "Noguera", "Segrià"],
+    comarquesText: "Cerdanya, Alt Urgell, Noguera i Segrià"
+  }
+};
+const rKeys = Object.keys(rivers);
+const allComarques = [...new Set(rKeys.flatMap(k => rivers[k].comarques))];
+const allNaix = rKeys.map(k => rivers[k].naix);
+const allDesembLloc = rKeys.map(k => rivers[k].desembocaLloc);
+const allAfluent = [...new Set(rKeys.map(k => rivers[k].afluent).concat(["Ter","Llobregat","Francolí"]))];
+
+// === VIEW SWITCHING ===
+function showView(v) {
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+  if (v === 'map') {
+    document.getElementById('mapView').classList.add('active');
+    document.querySelector('.map-btn').classList.add('active');
+  } else {
+    document.getElementById('quizView').classList.add('active');
+    document.querySelector('.quiz-btn').classList.add('active');
+    document.getElementById('quizStart').style.display = 'block';
+    document.getElementById('quizGame').style.display = 'none';
+  }
+}
+
+// === MAP INTERACTION ===
+let selectedRiver = null;
+let journeyPlaying = false;
+let journeyTimeouts = [];
+
+// Waypoint positions along each river path (fraction 0-1 of path, label, side offset)
+const waypointData = {
+  pallaresa: [
+    {pct:0, label:"Neix: Pla de Beret", icon:"\u26F0", side:-1},
+    {pct:.15, label:"Vall d'Aran", icon:"\uD83C\uDFD4", side:-1},
+    {pct:.35, label:"Pallars Sobirà", icon:"\uD83C\uDF32", side:1},
+    {pct:.55, label:"Pallars Jussà", icon:"\uD83C\uDFDE", side:-1},
+    {pct:.80, label:"Noguera", icon:"\uD83C\uDF3E", side:1},
+    {pct:1, label:"Desemboca: Segre (Camarasa)", icon:"\u27A1", side:1}
+  ],
+  ribagor: [
+    {pct:0, label:"Neix: Barranc de Molières", icon:"\u26F0", side:-1},
+    {pct:.12, label:"Vall d'Aran", icon:"\uD83C\uDFD4", side:-1},
+    {pct:.28, label:"Alta Ribagorça", icon:"\uD83C\uDFD4", side:-1},
+    {pct:.45, label:"Pallars Jussà", icon:"\uD83C\uDFDE", side:-1},
+    {pct:.65, label:"Noguera", icon:"\uD83C\uDF3E", side:-1},
+    {pct:.85, label:"Segrià", icon:"\u2600", side:-1},
+    {pct:1, label:"Desemboca: Segre (Corbins)", icon:"\u27A1", side:-1}
+  ],
+  segre: [
+    {pct:0, label:"Neix: Llo (Alta Cerdanya)", icon:"\u26F0", side:1},
+    {pct:.15, label:"Cerdanya", icon:"\uD83C\uDFD4", side:1},
+    {pct:.35, label:"Alt Urgell", icon:"\uD83C\uDF32", side:1},
+    {pct:.55, label:"Noguera", icon:"\uD83C\uDF3E", side:1},
+    {pct:.80, label:"Segrià", icon:"\u2600", side:1},
+    {pct:1, label:"Desemboca: Ebre (Mequinensa)", icon:"\u27A1", side:-1}
+  ]
+};
+
+function stopJourney() {
+  journeyPlaying = false;
+  journeyTimeouts.forEach(t => clearTimeout(t));
+  journeyTimeouts = [];
+  // Reset all journey overlays
+  document.querySelectorAll('.river-journey').forEach(p => {
+    p.classList.remove('animating');
+    p.style.strokeDasharray = '';
+    p.style.strokeDashoffset = '';
+  });
+  document.getElementById('waypointsLayer').innerHTML = '';
+  document.getElementById('kmBadge').innerHTML = '';
+  document.getElementById('kmBadge').classList.remove('show');
+  const btn = document.getElementById('playBtn');
+  if (btn) btn.classList.remove('playing');
+}
+
+function selectRiver(key) {
+  stopJourney();
+  selectedRiver = key;
+  const r = rivers[key];
+
+  document.querySelectorAll('.river').forEach(el => {
+    const rk = el.dataset.river;
+    el.classList.remove('active', 'dimmed');
+    if (rk === key) el.classList.add('active');
+    else el.classList.add('dimmed');
+  });
+
+  document.querySelectorAll('.river-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('.btn-' + key)?.classList.add('active');
+
+  // Show play button with river color
+  const playBtn = document.getElementById('playBtn');
+  playBtn.className = 'play-btn visible';
+  playBtn.style.background = `linear-gradient(135deg, ${r.color}, ${r.color}cc)`;
+
+  // Hide all info rows initially, then show them with stagger
+  document.getElementById('infoEmpty').style.display = 'none';
+  document.getElementById('infoContent').style.display = 'block';
+  document.getElementById('infoTitle').textContent = r.nom;
+  document.getElementById('infoTitle').style.color = r.color;
+  document.getElementById('infoNaix').textContent = r.naix + ' (' + r.comarcaNaix + ')';
+  document.getElementById('infoDesemb').textContent = r.desemboca;
+  document.getElementById('infoLong').textContent = r.longitud + ' km';
+  document.getElementById('infoAfluent').textContent = r.afluent;
+  document.getElementById('infoComarques').textContent = r.comarquesText;
+
+  // Animate info rows appearing
+  for (let i = 0; i < 5; i++) {
+    const row = document.getElementById('infoRow' + i);
+    row.classList.remove('show');
+    setTimeout(() => row.classList.add('show'), 100 + i * 120);
+  }
+
+  const card = document.getElementById('infoCard');
+  card.className = 'info-card ' + key + '-card';
+}
+
+function playJourney() {
+  if (!selectedRiver || journeyPlaying) return;
+  journeyPlaying = true;
+  const key = selectedRiver;
+  const r = rivers[key];
+  const btn = document.getElementById('playBtn');
+  btn.classList.add('playing');
+
+  // Dim the base river
+  document.querySelectorAll('.river').forEach(el => {
+    el.classList.remove('active');
+    el.classList.add('dimmed');
+  });
+
+  // Get the journey overlay path
+  const journeyPath = document.getElementById('journey-' + key);
+  const pathLen = journeyPath.getTotalLength();
+
+  // Setup: hide fully, then animate drawing
+  journeyPath.style.strokeDasharray = pathLen;
+  journeyPath.style.strokeDashoffset = pathLen;
+  journeyPath.classList.add('animating');
+
+  // Animate the path drawing over totalTime
+  const waypoints = waypointData[key];
+  const totalTime = 4000; // 4 seconds for the whole journey
+  const wpLayer = document.getElementById('waypointsLayer');
+  wpLayer.innerHTML = '';
+
+  // Smoothly draw the path
+  let startTime = null;
+  let animFrame = null;
+  function drawFrame(ts) {
+    if (!startTime) startTime = ts;
+    const elapsed = ts - startTime;
+    const progress = Math.min(elapsed / totalTime, 1);
+    // Ease in-out
+    const eased = progress < 0.5 ? 2*progress*progress : 1 - Math.pow(-2*progress+2,2)/2;
+    journeyPath.style.strokeDashoffset = pathLen * (1 - eased);
+    if (progress < 1 && journeyPlaying) {
+      animFrame = requestAnimationFrame(drawFrame);
+    }
+  }
+  animFrame = requestAnimationFrame(drawFrame);
+
+  // Schedule waypoint popups along the path
+  waypoints.forEach((wp, i) => {
+    const delay = wp.pct * totalTime + 200;
+    const t = setTimeout(() => {
+      if (!journeyPlaying) return;
+      const point = journeyPath.getPointAtLength(pathLen * wp.pct);
+      const offsetX = wp.side * 75;
+      const isLast = i === waypoints.length - 1;
+      const isFirst = i === 0;
+
+      // Create waypoint group
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('class', 'waypoint');
+
+      // Pulsing circle
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', point.x);
+      circle.setAttribute('cy', point.y);
+      circle.setAttribute('r', isFirst || isLast ? 10 : 6);
+      circle.setAttribute('fill', isLast ? '#FFD600' : r.color);
+      circle.setAttribute('stroke', '#fff');
+      circle.setAttribute('stroke-width', '2');
+      g.appendChild(circle);
+
+      // Connecting line
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', point.x);
+      line.setAttribute('y1', point.y);
+      line.setAttribute('x2', point.x + offsetX * 0.4);
+      line.setAttribute('y2', point.y - 5);
+      line.setAttribute('stroke', 'rgba(255,255,255,0.3)');
+      line.setAttribute('stroke-width', '1');
+      g.appendChild(line);
+
+      // Background rect
+      const labelText = (isFirst || isLast) ? wp.label : wp.icon + ' ' + wp.label;
+      const textWidth = labelText.length * 5.2 + 16;
+      const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      const rx = point.x + offsetX * 0.4 + (wp.side > 0 ? 4 : -textWidth - 4);
+      rect.setAttribute('x', rx);
+      rect.setAttribute('y', point.y - 18);
+      rect.setAttribute('width', textWidth);
+      rect.setAttribute('height', 20);
+      rect.setAttribute('rx', '6');
+      rect.setAttribute('fill', isFirst || isLast ? r.color : 'rgba(22,32,56,0.9)');
+      rect.setAttribute('stroke', r.color);
+      rect.setAttribute('stroke-width', '1');
+      g.appendChild(rect);
+
+      // Label text
+      const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      text.setAttribute('x', rx + 8);
+      text.setAttribute('y', point.y - 4);
+      text.setAttribute('fill', isFirst || isLast ? '#000' : '#fff');
+      text.setAttribute('font-size', isFirst || isLast ? '8.5' : '7.5');
+      text.setAttribute('font-weight', isFirst || isLast ? '800' : '600');
+      text.textContent = labelText;
+      g.appendChild(text);
+
+      wpLayer.appendChild(g);
+      // Trigger pop animation
+      requestAnimationFrame(() => {
+        g.classList.add('show', 'pop');
+      });
+
+      // Animate corresponding info row
+      if (isFirst) {
+        // Highlight naixement row
+        const row = document.getElementById('infoRow0');
+        row.style.background = 'rgba(255,255,255,0.15)';
+        setTimeout(() => row.style.background = '', 1200);
+      } else if (isLast) {
+        // Highlight desembocadura + longitud
+        const row1 = document.getElementById('infoRow1');
+        const row2 = document.getElementById('infoRow2');
+        row1.style.background = 'rgba(255,255,255,0.15)';
+        row2.style.background = 'rgba(255,255,255,0.15)';
+        setTimeout(() => { row1.style.background = ''; row2.style.background = ''; }, 2000);
+      }
+    }, delay);
+    journeyTimeouts.push(t);
+  });
+
+  // At the end, show km badge on map
+  const endT = setTimeout(() => {
+    if (!journeyPlaying) return;
+    const endPoint = journeyPath.getPointAtLength(pathLen);
+    const badge = document.getElementById('kmBadge');
+    badge.innerHTML = `
+      <rect x="${endPoint.x - 40}" y="${endPoint.y + 14}" width="80" height="26" rx="13"
+        fill="${r.color}" stroke="#fff" stroke-width="2"/>
+      <text x="${endPoint.x}" y="${endPoint.y + 31}" text-anchor="middle"
+        fill="#000" font-size="11" font-weight="900">${r.longitud} km</text>
+    `;
+    badge.classList.add('show');
+    launchConfetti();
+
+    // End journey after a pause
+    const resetT = setTimeout(() => {
+      stopJourney();
+      if (selectedRiver === key) {
+        // Restore active state
+        const el = document.getElementById('river' + key.charAt(0).toUpperCase() + key.slice(1));
+        if (!el) {
+          document.querySelectorAll('.river').forEach(p => {
+            p.classList.remove('dimmed');
+            if (p.dataset.river === key) p.classList.add('active');
+            else p.classList.add('dimmed');
+          });
+        }
+      }
+    }, 3000);
+    journeyTimeouts.push(resetT);
+  }, totalTime + 600);
+  journeyTimeouts.push(endT);
+}
+
+document.querySelectorAll('.river').forEach(el => {
+  el.addEventListener('click', () => selectRiver(el.dataset.river));
+});
+
+// === DYNAMIC QUESTION GENERATOR ===
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function pick(arr, exclude) {
+  const filtered = arr.filter(x => x !== exclude);
+  return filtered[Math.floor(Math.random() * filtered.length)];
+}
+function pickN(arr, n, exclude) {
+  return shuffle(arr.filter(x => x !== exclude)).slice(0, n);
+}
+function makeOpts(correct, distractors) {
+  const opts = shuffle([correct, ...distractors]);
+  return { opts, correct: opts.indexOf(correct) };
+}
+
+// EASY: direct single-fact questions
+function genEasy() {
+  const qs = [];
+  for (const k of shuffle(rKeys)) {
+    const r = rivers[k];
+    qs.push(() => {
+      const d = pickN(allNaix, 3, r.naix);
+      const {opts, correct} = makeOpts(r.naix, d);
+      return {q: `On neix ${r.nom}?`, river: k, opts, correct};
+    });
+    qs.push(() => {
+      const d = pickN(allDesembLloc, 2, r.desembocaLloc).concat(["Mar Mediterrània"]);
+      const {opts, correct} = makeOpts(r.desembocaLloc, d.slice(0,3));
+      return {q: `On desemboca ${r.nom}?`, river: k, opts, correct};
+    });
+    qs.push(() => {
+      const others = rKeys.filter(x=>x!==k).map(x=>rivers[x].longitud+" km");
+      const d = [...others, (r.longitud+20)+" km"].slice(0,3);
+      const {opts, correct} = makeOpts(r.longitud+" km", d);
+      return {q: `Quants km fa ${r.nom}?`, river: k, opts, correct};
+    });
+    qs.push(() => {
+      const d = pickN(allAfluent, 3, r.afluent);
+      const {opts, correct} = makeOpts(r.afluent, d);
+      return {q: `De quin riu és afluent ${r.nom}?`, river: k, opts, correct};
+    });
+  }
+  return qs;
+}
+
+// MEDIUM: comarca questions, which river
+function genMedium() {
+  const qs = genEasy();
+  for (const k of shuffle(rKeys)) {
+    const r = rivers[k];
+    qs.push(() => {
+      const comIn = r.comarques[Math.floor(Math.random()*r.comarques.length)];
+      const d = pickN(allComarques, 3, comIn);
+      const {opts, correct} = makeOpts(comIn, d);
+      return {q: `Per quina comarca passa ${r.nom}?`, river: k, opts, correct};
+    });
+    qs.push(() => {
+      const comNotIn = allComarques.filter(c => !r.comarques.includes(c));
+      if(comNotIn.length === 0) return null;
+      const ans = comNotIn[Math.floor(Math.random()*comNotIn.length)];
+      const d = pickN(r.comarques, 3, null);
+      const {opts, correct} = makeOpts(ans, d);
+      return {q: `Per quina comarca NO passa ${r.nom}?`, river: k, opts, correct};
+    });
+    qs.push(() => {
+      const {opts, correct} = makeOpts(r.comarcaNaix, pickN(allComarques,3,r.comarcaNaix));
+      return {q: `A quina comarca neix ${r.nom}?`, river: k, opts, correct};
+    });
+  }
+  // Which river questions
+  qs.push(() => {
+    const rk = rKeys[Math.floor(Math.random()*rKeys.length)];
+    const r = rivers[rk];
+    const names = rKeys.map(x=>rivers[x].nom);
+    const {opts,correct} = makeOpts(r.nom, names.filter(x=>x!==r.nom).concat(["Ter"]));
+    return {q: `Quin riu neix a ${r.naix}?`, river: rk, opts, correct};
+  });
+  qs.push(() => {
+    const rk = rKeys[Math.floor(Math.random()*rKeys.length)];
+    const r = rivers[rk];
+    const names = rKeys.map(x=>rivers[x].nom);
+    const {opts,correct} = makeOpts(r.nom, names.filter(x=>x!==r.nom).concat(["Llobregat"]));
+    return {q: `Quin riu desemboca a ${r.desembocaLloc}?`, river: rk, opts, correct};
+  });
+  return qs;
+}
+
+// HARD: comparisons, true/false style, multi-fact
+function genHard() {
+  const qs = genMedium();
+  // Longest/shortest
+  qs.push(() => {
+    const sorted = rKeys.map(k=>({k,l:rivers[k].longitud})).sort((a,b)=>b.l-a.l);
+    const ans = rivers[sorted[0].k].nom + " (" + sorted[0].l + " km)";
+    const d = sorted.slice(1).map(x=>rivers[x.k].nom+" ("+x.l+" km)").concat(["Tots igual"]);
+    const {opts,correct} = makeOpts(ans, d);
+    return {q: "Quin riu és el MÉS LLARG dels tres?", river: sorted[0].k, opts, correct};
+  });
+  qs.push(() => {
+    const sorted = rKeys.map(k=>({k,l:rivers[k].longitud})).sort((a,b)=>a.l-b.l);
+    const ans = rivers[sorted[0].k].nom + " (" + sorted[0].l + " km)";
+    const d = sorted.slice(1).map(x=>rivers[x.k].nom+" ("+x.l+" km)").concat(["Tots igual"]);
+    const {opts,correct} = makeOpts(ans, d);
+    return {q: "Quin riu és el MÉS CURT dels tres?", river: sorted[0].k, opts, correct};
+  });
+  // Which two share
+  qs.push(() => {
+    const ans = "N. Pallaresa i N. Ribagorçana";
+    const {opts,correct} = makeOpts(ans, ["Segre i N. Pallaresa","Segre i N. Ribagorçana","Tots tres"]);
+    return {q: "Quins dos rius neixen a la Vall d'Aran?", river: "pallaresa", opts, correct};
+  });
+  // Shared comarca
+  qs.push(() => {
+    const shared = allComarques.filter(c => rKeys.filter(k=>rivers[k].comarques.includes(c)).length >= 2);
+    if(shared.length===0) return null;
+    const c = shared[Math.floor(Math.random()*shared.length)];
+    const who = rKeys.filter(k=>rivers[k].comarques.includes(c)).map(k=>rivers[k].nom).join(" i ");
+    const {opts,correct} = makeOpts(who, [rivers[rKeys[0]].nom, "Cap dels tres", "Tots tres"].filter(x=>x!==who));
+    return {q: `Quins rius passen per ${c}?`, river: rKeys[0], opts, correct};
+  });
+  // Difference in km
+  qs.push(() => {
+    const a = rKeys[Math.floor(Math.random()*rKeys.length)];
+    const b = rKeys.filter(x=>x!==a)[Math.floor(Math.random()*2)];
+    const diff = Math.abs(rivers[a].longitud - rivers[b].longitud);
+    const {opts,correct} = makeOpts(diff+" km", [(diff+30)+" km",(diff-20>0?diff-20:diff+50)+" km",(diff+80)+" km"]);
+    return {q: `Quina diferència de km hi ha entre ${rivers[a].nom} i ${rivers[b].nom}?`, river: a, opts, correct};
+  });
+  // Total km
+  qs.push(() => {
+    const total = rKeys.reduce((s,k)=>s+rivers[k].longitud,0);
+    const {opts,correct} = makeOpts(total+" km", [(total+50)+" km",(total-40)+" km",(total+120)+" km"]);
+    return {q: "Quants km sumen els tres rius junts?", river: "segre", opts, correct};
+  });
+  return qs;
+}
+
+// EXPERT: fill-in-blank style, tricky negatives, all mixed + timer
+function genExpert() {
+  const qs = genHard();
+  // How many comarques
+  for (const k of rKeys) {
+    const r = rivers[k];
+    qs.push(() => {
+      const n = r.comarques.length;
+      const {opts,correct} = makeOpts(n+"", [""+(n+1),""+(n-1),""+(n+2)]);
+      return {q: `Per quantes comarques passa ${r.nom}?`, river: k, opts, correct};
+    });
+  }
+  // Which river does NOT pass through X
+  qs.push(() => {
+    const c = "Segrià";
+    const notIn = rKeys.filter(k=>!rivers[k].comarques.includes(c));
+    if(notIn.length===0) return null;
+    const ans = rivers[notIn[0]].nom;
+    const inIt = rKeys.filter(k=>rivers[k].comarques.includes(c)).map(k=>rivers[k].nom);
+    const {opts,correct} = makeOpts(ans, [...inIt,"Tots hi passen"].slice(0,3));
+    return {q: `Quin riu NO passa pel ${c}?`, river: notIn[0], opts, correct};
+  });
+  // Afluent chain
+  qs.push(() => {
+    const {opts,correct} = makeOpts("Ebre", ["Segre","Mar Mediterrània","Llobregat"]);
+    return {q: "La N. Pallaresa desemboca al Segre, i el Segre desemboca a...?", river: "segre", opts, correct};
+  });
+  // True/false style
+  qs.push(() => {
+    const {opts,correct} = makeOpts("Fals", ["Cert","No se sap","Depèn"]);
+    return {q: "Cert o fals: El Segre neix a la Vall d'Aran", river: "segre", opts, correct};
+  });
+  qs.push(() => {
+    const {opts,correct} = makeOpts("Cert", ["Fals","No se sap","Depèn"]);
+    return {q: "Cert o fals: La N. Pallaresa i la N. Ribagorçana són afluents del Segre", river: "pallaresa", opts, correct};
+  });
+  return qs;
+}
+
+const generators = { easy: genEasy, medium: genMedium, hard: genHard, expert: genExpert };
+const diffConfig = {
+  easy:   { len: 5, time: 0,  label: "Fàcil", color: "#4CAF50", desc: "Preguntes bàsiques sobre cada riu" },
+  medium: { len: 7, time: 0,  label: "Mitjà", color: "#FF9800", desc: "Comarques, identificar rius i més detalls" },
+  hard:   { len: 7, time: 0,  label: "Difícil", color: "#f44336", desc: "Comparacions, diferències i sumes de km" },
+  expert: { len: 8, time: 15, label: "Expert", color: "#9C27B0", desc: "Cert/fals, comptadors, cadenes i TEMPS LIMITAT!" }
+};
+
+let difficulty = 'easy';
+let quizQuestions = [];
+let currentQ = 0;
+let score = 0;
+let streak = 0;
+let timerInterval = null;
+let timeLeft = 0;
+
+function setDifficulty(d, btn) {
+  difficulty = d;
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('diffDesc').textContent = diffConfig[d].desc;
+}
+
+function startQuiz() {
+  const cfg = diffConfig[difficulty];
+  const pool = generators[difficulty]();
+  // Generate questions, filter nulls
+  const generated = shuffle(pool).slice(0, cfg.len * 3)
+    .map(fn => { try { return fn(); } catch(e) { return null; } })
+    .filter(q => q !== null);
+  quizQuestions = shuffle(generated).slice(0, cfg.len);
+  // Ensure we have enough
+  while (quizQuestions.length < cfg.len && generated.length > quizQuestions.length) {
+    quizQuestions.push(generated[quizQuestions.length]);
+  }
+  currentQ = 0; score = 0; streak = 0;
+  document.getElementById('quizStart').style.display = 'none';
+  document.getElementById('quizGame').style.display = 'block';
+  document.getElementById('scoreNum').textContent = '0';
+  document.getElementById('totalNum').textContent = quizQuestions.length;
+  document.getElementById('progressFill').style.width = '0%';
+  document.getElementById('streakBadge').style.display = 'none';
+  document.getElementById('timerBarContainer').style.display = cfg.time > 0 ? 'block' : 'none';
+  updateStars();
+  showQuestion();
+}
+
+function updateStars() {
+  const c = document.getElementById('starsContainer');
+  c.innerHTML = '';
+  const len = quizQuestions.length || diffConfig[difficulty].len;
+  for (let i = 0; i < len; i++) {
+    const s = document.createElement('span');
+    s.className = 'star' + (i < score ? ' earned' : '');
+    s.textContent = i < score ? '\u2B50' : '\u2606';
+    c.appendChild(s);
+  }
+}
+
+function startTimer() {
+  const cfg = diffConfig[difficulty];
+  if (cfg.time <= 0) return;
+  timeLeft = cfg.time;
+  document.getElementById('timerFill').style.width = '100%';
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeLeft -= 0.1;
+    const pct = Math.max(0, (timeLeft / cfg.time) * 100);
+    document.getElementById('timerFill').style.width = pct + '%';
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      autoTimeout();
+    }
+  }, 100);
+}
+
+function autoTimeout() {
+  const q = quizQuestions[currentQ];
+  const btns = document.querySelectorAll('.option-btn');
+  const fb = document.getElementById('feedback');
+  btns.forEach(b => b.style.pointerEvents = 'none');
+  btns[q.correct].classList.add('correct');
+  fb.textContent = "\u23F0 Temps esgotat! Era: " + q.opts[q.correct];
+  fb.className = 'feedback wrong-fb';
+  streak = 0;
+  document.getElementById('streakBadge').style.display = 'none';
+  currentQ++;
+  document.getElementById('progressFill').style.width = ((currentQ / quizQuestions.length) * 100) + '%';
+  setTimeout(() => showQuestion(), 2200);
+}
+
+function showQuestion() {
+  clearInterval(timerInterval);
+  if (currentQ >= quizQuestions.length) { showResults(); return; }
+  const q = quizQuestions[currentQ];
+  const rData = rivers[q.river];
+  const cfg = diffConfig[difficulty];
+  const card = document.getElementById('questionCard');
+
+  card.innerHTML = `
+    <div class="question-num">Pregunta ${currentQ + 1} de ${quizQuestions.length}</div>
+    <span class="level-badge" style="background:${cfg.color}">${cfg.label}</span>
+    <div class="question-river-tag" style="background:${rData.color};color:#000">${rData.nom}</div>
+    <div class="question-text">${q.q}</div>
+    <div class="options">
+      ${q.opts.map((o, i) => `<button class="option-btn" onclick="answer(${i})">${o}</button>`).join('')}
+    </div>
+    <div class="feedback" id="feedback"></div>
+  `;
+  startTimer();
+}
+
+function answer(idx) {
+  clearInterval(timerInterval);
+  const q = quizQuestions[currentQ];
+  const btns = document.querySelectorAll('.option-btn');
+  const fb = document.getElementById('feedback');
+  btns.forEach(b => b.style.pointerEvents = 'none');
+
+  if (idx === q.correct) {
+    btns[idx].classList.add('correct');
+    score++;
+    streak++;
+    fb.textContent = getCorrectMsg();
+    fb.className = 'feedback correct-fb';
+    document.getElementById('scoreNum').textContent = score;
+    updateStars();
+    launchConfetti();
+    if (streak >= 3) {
+      document.getElementById('streakBadge').style.display = 'inline-block';
+      document.getElementById('streakNum').textContent = streak;
+    }
+  } else {
+    btns[idx].classList.add('wrong');
+    btns[q.correct].classList.add('correct');
+    fb.textContent = getWrongMsg() + " Era: " + q.opts[q.correct];
+    fb.className = 'feedback wrong-fb';
+    streak = 0;
+    document.getElementById('streakBadge').style.display = 'none';
+  }
+
+  currentQ++;
+  document.getElementById('progressFill').style.width = ((currentQ / quizQuestions.length) * 100) + '%';
+  setTimeout(() => showQuestion(), 2200);
+}
+
+function getCorrectMsg() {
+  const msgs = ["Molt bé! \uD83C\uDF89","Excel\u00B7lent! \uD83C\uDF1F","Genial! \uD83D\uDCAA","Correcte! \uD83D\uDE80","Increïble! \u2B50","Fantàstic! \uD83C\uDF08","Bravo! \uD83D\uDC4F"];
+  return msgs[Math.floor(Math.random() * msgs.length)];
+}
+function getWrongMsg() {
+  const msgs = ["No passa res!","Quasi!","A la pròxima!","Ànims!","Tu pots! \uD83D\uDCAA"];
+  return msgs[Math.floor(Math.random() * msgs.length)];
+}
+
+function showResults() {
+  clearInterval(timerInterval);
+  document.getElementById('timerBarContainer').style.display = 'none';
+  const card = document.getElementById('questionCard');
+  const total = quizQuestions.length;
+  const pct = Math.round((score / total) * 100);
+  let emoji, msg, nextDiff = null;
+  const diffs = ['easy','medium','hard','expert'];
+  const idx = diffs.indexOf(difficulty);
+
+  if (pct === 100) {
+    emoji = "\uD83C\uDFC6"; msg = "PERFECTE! Ets un expert dels rius!";
+    if (idx < diffs.length - 1) nextDiff = diffs[idx + 1];
+  } else if (pct >= 70) {
+    emoji = "\uD83C\uDF1F"; msg = "Molt bé! Quasi ho tens tot!";
+    if (idx < diffs.length - 1) nextDiff = diffs[idx + 1];
+  } else if (pct >= 40) {
+    emoji = "\uD83D\uDCAA"; msg = "Bon intent! Repassa el mapa i torna-ho a provar!";
+  } else {
+    emoji = "\uD83D\uDCD6"; msg = "Estudia una mica més al mapa i torna-hi!";
+  }
+
+  const nextBtn = nextDiff ? `<button class="restart-btn" style="background:linear-gradient(135deg,${diffConfig[nextDiff].color},${diffConfig[nextDiff].color}88);margin-top:8px" onclick="difficulty='${nextDiff}';startQuiz()">&#x1F4AA; Provar nivell ${diffConfig[nextDiff].label}!</button>` : '';
+
+  card.innerHTML = `
+    <div class="quiz-end">
+      <h2>${emoji} Resultat</h2>
+      <span class="level-badge" style="background:${diffConfig[difficulty].color}">${diffConfig[difficulty].label}</span>
+      <div class="big-score" style="background:linear-gradient(90deg,var(--pallaresa),var(--ribagor),var(--segre));-webkit-background-clip:text;-webkit-text-fill-color:transparent">${score} / ${total}</div>
+      <div class="msg">${msg}</div>
+      <button class="restart-btn" onclick="startQuiz()">&#x1F504; Tornar a jugar</button>
+      ${nextBtn}
+      <br><br>
+      <button class="restart-btn" style="background:linear-gradient(135deg,#1565C0,#1976D2)" onclick="showView('map')">&#x1F5FA;&#xFE0F; Anar al mapa</button>
+    </div>
+  `;
+  if (pct >= 70) for (let i = 0; i < 3; i++) setTimeout(() => launchConfetti(), i * 400);
+}
+
+// === CONFETTI ===
+function launchConfetti() {
+  const container = document.getElementById('confettiContainer');
+  const colors = ['#00BFFF','#00E676','#FF6D00','#FFD600','#FF4081','#7C4DFF'];
+  for (let i = 0; i < 40; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random()*100+'%';
+    c.style.top = '-10px';
+    c.style.background = colors[Math.floor(Math.random()*colors.length)];
+    c.style.borderRadius = Math.random()>.5?'50%':'2px';
+    c.style.width = (6+Math.random()*8)+'px';
+    c.style.height = (6+Math.random()*8)+'px';
+    c.style.animationDuration = (1.5+Math.random()*1.5)+'s';
+    c.style.animationDelay = (Math.random()*.5)+'s';
+    container.appendChild(c);
+    setTimeout(() => c.remove(), 3000);
+  }
+}
+
+setTimeout(() => selectRiver('pallaresa'), 500);
+</script>
+</body>
+</html>

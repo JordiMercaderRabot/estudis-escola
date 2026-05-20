@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dictat Preparat — X / IX</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --c1:#00BFFF;
+    --c2:#00E676;
+    --c3:#FF6D00;
+    --c4:#E040FB;
+    --bg:#0a1628;
+    --card:#162038;
+    --text:#e8eaf6;
+    --accent:#FFD600;
+    --ok:#4CAF50;
+    --ko:#f44336;
+  }
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  header{
+    background:linear-gradient(135deg,#1a237e,#283593);
+    padding:14px 20px;
+    display:flex;align-items:center;justify-content:space-between;
+    flex-wrap:wrap;gap:12px;
+    box-shadow:0 4px 20px rgba(0,0,0,.4);
+    position:sticky;top:0;z-index:100;
+  }
+  header h1{
+    font-size:clamp(1.1rem,4vw,1.6rem);
+    background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3),var(--c4));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    background-clip:text;
+  }
+  header h1 span{font-size:.7em;opacity:.85;-webkit-text-fill-color:var(--text);}
+  .nav-btns{display:flex;gap:6px;flex-wrap:wrap}
+  .nav-btn{
+    padding:9px 16px;border-radius:24px;border:2px solid transparent;
+    font-size:.9rem;font-weight:700;cursor:pointer;
+    transition:all .3s;color:#fff;
+  }
+  .nav-btn.btn-aprenem{background:linear-gradient(135deg,#00838F,#00ACC1)}
+  .nav-btn.btn-reptes{background:linear-gradient(135deg,#E65100,#FF6D00)}
+  .nav-btn.btn-dictat{background:linear-gradient(135deg,#6A1B9A,#AB47BC)}
+  .nav-btn.active{border-color:var(--accent);transform:scale(1.05);box-shadow:0 0 14px rgba(255,214,0,.4)}
+  .nav-btn:hover{transform:scale(1.06);filter:brightness(1.15)}
+
+  .score-bar{
+    display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+    background:rgba(0,0,0,.25);padding:8px 14px;border-radius:14px;
+    font-weight:700;font-size:.9rem;
+  }
+  .score-pill{display:flex;gap:4px;align-items:center}
+  .streak-on{
+    background:linear-gradient(135deg,#FF6D00,#FFD600);
+    color:#000;padding:4px 10px;border-radius:14px;
+    animation:pulse .6s infinite alternate;
+  }
+
+  .view{display:none;animation:fadeIn .4s}
+  .view.active{display:flex}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+  /* APRENEM VIEW */
+  #aprenemView{
+    flex-direction:column;align-items:center;gap:18px;
+    padding:20px;max-width:1100px;margin:0 auto;
+  }
+  .intro-card{
+    background:var(--card);border-radius:18px;padding:18px 22px;
+    width:100%;box-shadow:0 8px 24px rgba(0,0,0,.3);
+    border-left:5px solid var(--accent);
+  }
+  .intro-card h2{font-size:1.2rem;margin-bottom:8px}
+  .intro-card p{opacity:.85;line-height:1.5;font-size:.95rem}
+
+  .rule-card{
+    background:linear-gradient(135deg,#0d2a4d,#162038);
+    border:2px solid rgba(0,191,255,.25);
+    border-radius:18px;padding:18px 22px;width:100%;
+    box-shadow:0 8px 24px rgba(0,0,0,.3);
+  }
+  .rule-card h2{
+    font-size:1.2rem;margin-bottom:12px;
+    background:linear-gradient(90deg,var(--c1),var(--c2));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    background-clip:text;
+  }
+  .rule-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+  @media(max-width:560px){.rule-grid{grid-template-columns:1fr}}
+  .rule-box{
+    background:rgba(255,255,255,.04);border-radius:14px;
+    padding:14px;border:1px solid rgba(255,255,255,.06);
+  }
+  .rule-box .tag{
+    display:inline-block;font-size:.7rem;font-weight:800;
+    background:var(--accent);color:#000;padding:3px 10px;border-radius:12px;
+    letter-spacing:1px;margin-bottom:8px;
+  }
+  .rule-box .big{
+    font-size:1.8rem;font-weight:900;letter-spacing:2px;
+    background:linear-gradient(90deg,var(--c3),var(--accent));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    background-clip:text;margin:6px 0;
+  }
+  .rule-box .desc{font-size:.9rem;opacity:.85;line-height:1.5;margin-bottom:6px}
+  .rule-box .ex{font-size:.85rem;opacity:.75;font-style:italic}
+  .rule-box .ex b{color:var(--c2);font-style:normal}
+
+  .text-sample{
+    background:rgba(255,255,255,.04);
+    border-radius:14px;padding:18px;margin-top:12px;
+    line-height:1.9;font-size:1.05rem;
+  }
+  .key{
+    background:linear-gradient(135deg,rgba(255,214,0,.25),rgba(255,109,0,.25));
+    border-bottom:2px solid var(--accent);
+    padding:1px 6px;border-radius:6px;font-weight:700;
+    cursor:pointer;transition:all .25s;
+  }
+  .key:hover{background:linear-gradient(135deg,rgba(255,214,0,.5),rgba(255,109,0,.5));transform:translateY(-2px)}
+
+  .cards-grid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+    gap:14px;width:100%;
+  }
+  .flip-card{
+    perspective:1000px;height:210px;cursor:pointer;
+  }
+  .flip-inner{
+    position:relative;width:100%;height:100%;
+    transition:transform .6s;transform-style:preserve-3d;
+  }
+  .flip-card.flipped .flip-inner{transform:rotateY(180deg)}
+  .flip-front,.flip-back{
+    position:absolute;width:100%;height:100%;
+    backface-visibility:hidden;border-radius:16px;
+    padding:16px;display:flex;flex-direction:column;
+    justify-content:center;align-items:center;text-align:center;
+    box-shadow:0 6px 20px rgba(0,0,0,.3);
+  }
+  .flip-front{
+    background:linear-gradient(135deg,#162038,#1f2a48);
+    border:2px solid rgba(255,255,255,.1);
+  }
+  .flip-front .word{
+    font-size:1.8rem;font-weight:800;
+    background:linear-gradient(90deg,var(--c1),var(--c2));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    background-clip:text;
+  }
+  .flip-front .hint{font-size:.75rem;opacity:.55;margin-top:6px}
+  .flip-front .type{
+    margin-top:6px;font-size:.7rem;font-weight:800;letter-spacing:1px;
+    padding:3px 10px;border-radius:10px;
+  }
+  .flip-front .type.x{background:rgba(0,191,255,.18);color:var(--c1)}
+  .flip-front .type.ix{background:rgba(255,109,0,.18);color:var(--c3)}
+  .flip-front .tap{
+    margin-top:10px;font-size:.7rem;
+    background:rgba(255,214,0,.15);color:var(--accent);
+    padding:4px 10px;border-radius:10px;
+  }
+  .flip-back{
+    background:linear-gradient(135deg,#1a237e,#283593);
+    transform:rotateY(180deg);
+  }
+  .flip-back .emoji{font-size:2rem;margin-bottom:6px}
+  .flip-back .trick{font-size:.85rem;line-height:1.4;font-weight:600}
+  .flip-back .rule{
+    font-size:.7rem;margin-top:8px;opacity:.85;
+    background:rgba(255,255,255,.1);padding:4px 8px;border-radius:8px;
+  }
+
+  /* REPTES VIEW */
+  #reptesView{
+    flex-direction:column;align-items:center;gap:18px;
+    padding:20px;max-width:760px;margin:0 auto;width:100%;
+  }
+  .game-selector{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:10px;width:100%;
+  }
+  .game-btn{
+    padding:14px;border-radius:16px;border:2px solid;
+    font-weight:700;font-size:.9rem;cursor:pointer;
+    background:transparent;color:#fff;transition:all .3s;
+    display:flex;flex-direction:column;align-items:center;gap:6px;
+  }
+  .game-btn .ge{font-size:1.6rem}
+  .game-btn .lvl{
+    font-size:.65rem;opacity:.7;letter-spacing:1.5px;font-weight:700;
+  }
+  .game-btn:hover,.game-btn.active{color:#000;transform:translateY(-3px)}
+  .game-btn.g1{border-color:var(--c1)}
+  .game-btn.g1:hover,.game-btn.g1.active{background:var(--c1)}
+  .game-btn.g2{border-color:var(--c2)}
+  .game-btn.g2:hover,.game-btn.g2.active{background:var(--c2)}
+  .game-btn.g3{border-color:var(--c3)}
+  .game-btn.g3:hover,.game-btn.g3.active{background:var(--c3)}
+  .game-btn.g4{border-color:var(--c4)}
+  .game-btn.g4:hover,.game-btn.g4.active{background:var(--c4)}
+
+  .game-area{
+    background:var(--card);border-radius:20px;padding:24px;
+    width:100%;box-shadow:0 8px 30px rgba(0,0,0,.3);min-height:380px;
+  }
+  .game-title{
+    font-size:1.1rem;font-weight:700;text-align:center;
+    margin-bottom:6px;opacity:.9;
+  }
+  .game-instruction{
+    text-align:center;font-size:.85rem;opacity:.65;
+    margin-bottom:18px;
+  }
+
+  .progress-bar{
+    width:100%;height:10px;background:rgba(255,255,255,.1);
+    border-radius:8px;overflow:hidden;margin-bottom:18px;
+  }
+  .progress-fill{
+    height:100%;border-radius:8px;transition:width .4s;
+    background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3),var(--c4));
+  }
+
+  .question-text{
+    font-size:clamp(1.2rem,3.5vw,1.6rem);font-weight:700;
+    text-align:center;margin-bottom:20px;line-height:1.4;
+  }
+  .question-text .blank{
+    display:inline-block;min-width:60px;
+    border-bottom:3px solid var(--accent);
+    margin:0 4px;color:var(--accent);
+  }
+  .question-text .word-show{
+    display:inline-block;font-size:1.05em;letter-spacing:2px;
+    background:rgba(255,255,255,.05);padding:6px 14px;border-radius:10px;
+  }
+
+  .options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:480px){.options{grid-template-columns:1fr}}
+  .opt-btn{
+    padding:18px;border-radius:14px;border:2px solid rgba(255,255,255,.15);
+    background:rgba(255,255,255,.05);color:#fff;
+    font-size:1.05rem;font-weight:700;cursor:pointer;
+    transition:all .25s;
+  }
+  .opt-btn:hover:not(:disabled){background:rgba(255,255,255,.12);transform:scale(1.03)}
+  .opt-btn.correct{
+    background:linear-gradient(135deg,#1b5e20,#2e7d32)!important;
+    border-color:#4CAF50!important;animation:pulse .5s;
+  }
+  .opt-btn.wrong{
+    background:linear-gradient(135deg,#b71c1c,#c62828)!important;
+    border-color:#f44336!important;animation:shake .5s;
+  }
+  .opt-btn:disabled{cursor:default}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+  .feedback{
+    font-size:1.1rem;font-weight:700;text-align:center;
+    margin-top:14px;min-height:30px;transition:all .3s;
+  }
+  .feedback.ok{color:var(--ok)}
+  .feedback.ko{color:var(--ko)}
+  .feedback small{display:block;font-size:.8rem;opacity:.85;margin-top:4px;font-weight:500}
+
+  .text-input{
+    width:100%;padding:14px 16px;border-radius:14px;
+    border:2px solid rgba(255,255,255,.2);
+    background:rgba(255,255,255,.05);color:#fff;
+    font-size:1.1rem;font-weight:600;text-align:center;
+    transition:all .3s;font-family:inherit;
+  }
+  .text-input:focus{
+    outline:none;border-color:var(--accent);
+    background:rgba(255,255,255,.08);
+  }
+  .text-input.ok{border-color:var(--ok);background:rgba(76,175,80,.15)}
+  .text-input.ko{border-color:var(--ko);background:rgba(244,67,54,.15)}
+
+  .check-btn{
+    margin-top:14px;padding:12px 30px;border-radius:24px;border:none;
+    background:linear-gradient(135deg,var(--c1),#1976D2);
+    color:#fff;font-size:1rem;font-weight:700;cursor:pointer;
+    transition:all .3s;
+  }
+  .check-btn:hover{transform:scale(1.05);filter:brightness(1.15)}
+  .check-btn:disabled{opacity:.4;cursor:default}
+
+  .restart-btn{
+    margin-top:14px;padding:12px 28px;border-radius:24px;border:none;
+    background:linear-gradient(135deg,var(--c3),#FF8F00);
+    color:#fff;font-size:1rem;font-weight:700;cursor:pointer;
+    transition:all .3s;
+  }
+  .restart-btn:hover{transform:scale(1.05);filter:brightness(1.15)}
+
+  .end-screen{text-align:center;padding:30px 0}
+  .end-screen .big-emoji{font-size:4rem;margin-bottom:10px}
+  .end-screen h2{font-size:1.6rem;margin-bottom:8px}
+  .end-screen .score-final{
+    font-size:2.5rem;font-weight:900;margin:14px 0;
+    background:linear-gradient(90deg,var(--c1),var(--c3));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    background-clip:text;
+  }
+  .end-screen .stars-final{font-size:2rem;margin:14px 0}
+
+  /* DICTAT VIEW */
+  #dictatView{
+    flex-direction:column;align-items:center;gap:16px;
+    padding:20px;max-width:760px;margin:0 auto;width:100%;
+  }
+  .dictat-intro{
+    background:var(--card);border-radius:18px;padding:20px;
+    width:100%;text-align:center;
+    box-shadow:0 8px 24px rgba(0,0,0,.3);
+  }
+  .dictat-intro h2{font-size:1.3rem;margin-bottom:10px}
+  .dictat-intro p{opacity:.85;line-height:1.5;font-size:.92rem;margin-bottom:6px}
+  .start-btn{
+    margin-top:14px;padding:14px 36px;border-radius:30px;border:none;
+    background:linear-gradient(135deg,var(--c4),#7B1FA2);
+    color:#fff;font-size:1.1rem;font-weight:800;cursor:pointer;
+    transition:all .3s;box-shadow:0 4px 18px rgba(224,64,251,.4);
+  }
+  .start-btn:hover{transform:scale(1.05);filter:brightness(1.15)}
+
+  .dictat-area{
+    background:var(--card);border-radius:18px;padding:22px;
+    width:100%;box-shadow:0 8px 24px rgba(0,0,0,.3);
+  }
+  .frase-num{
+    text-align:center;font-size:.8rem;text-transform:uppercase;
+    letter-spacing:2px;opacity:.55;margin-bottom:8px;
+  }
+  .frase-audio{
+    background:rgba(255,255,255,.05);border-radius:14px;
+    padding:18px;margin-bottom:14px;text-align:center;
+    font-size:1.05rem;line-height:1.6;
+  }
+  .audio-btn{
+    padding:10px 22px;border-radius:24px;border:none;
+    background:linear-gradient(135deg,var(--c1),#1976D2);
+    color:#fff;font-weight:700;cursor:pointer;font-size:.95rem;
+    transition:all .3s;display:inline-flex;align-items:center;gap:6px;
+  }
+  .audio-btn:hover{transform:scale(1.05);filter:brightness(1.15)}
+  .speed-toggle{
+    margin-left:8px;padding:8px 14px;border-radius:20px;border:none;
+    background:rgba(255,255,255,.08);color:#fff;font-weight:700;
+    cursor:pointer;font-size:.85rem;transition:all .25s;
+  }
+  .speed-toggle:hover{background:rgba(255,255,255,.16)}
+  .frase-input{
+    width:100%;padding:14px;border-radius:12px;
+    border:2px solid rgba(255,255,255,.2);
+    background:rgba(255,255,255,.04);color:#fff;
+    font-size:1rem;font-family:inherit;resize:vertical;
+    min-height:80px;line-height:1.5;
+  }
+  .frase-input:focus{outline:none;border-color:var(--accent)}
+  .compare-area{
+    background:rgba(255,255,255,.04);border-radius:12px;
+    padding:14px;margin-top:12px;font-size:.95rem;line-height:1.6;
+  }
+  .compare-area .lbl{
+    font-size:.7rem;text-transform:uppercase;letter-spacing:1.5px;
+    opacity:.55;margin-bottom:4px;
+  }
+  .compare-area .correct-line{color:var(--ok);font-weight:600}
+  .compare-area .your-line{margin-top:8px;font-style:italic}
+  .ok-word{color:var(--ok);font-weight:700}
+  .ko-word{color:var(--ko);font-weight:700;text-decoration:line-through}
+
+  .help-pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+  .help-pill{
+    padding:6px 12px;border-radius:14px;
+    background:rgba(255,214,0,.15);color:var(--accent);
+    font-size:.78rem;font-weight:700;cursor:pointer;
+    border:1px solid rgba(255,214,0,.3);transition:all .25s;
+  }
+  .help-pill:hover{background:rgba(255,214,0,.3);transform:translateY(-2px)}
+  .help-pill.used{opacity:.4;pointer-events:none;text-decoration:line-through}
+
+  /* Confetti */
+  .confetti-container{
+    position:fixed;top:0;left:0;width:100%;height:100%;
+    pointer-events:none;z-index:1000;overflow:hidden;
+  }
+  .confetti{
+    position:absolute;width:10px;height:10px;
+    animation:confettiFall 2.2s ease-out forwards;
+  }
+  @keyframes confettiFall{
+    0%{transform:translateY(-10px) rotate(0deg) scale(1);opacity:1}
+    100%{transform:translateY(100vh) rotate(720deg) scale(0);opacity:0}
+  }
+
+  /* Modal trick */
+  .modal-bg{
+    position:fixed;inset:0;background:rgba(0,0,0,.75);
+    display:none;align-items:center;justify-content:center;
+    z-index:200;padding:20px;backdrop-filter:blur(4px);
+  }
+  .modal-bg.show{display:flex;animation:fadeIn .3s}
+  .modal{
+    background:linear-gradient(135deg,#1a237e,#283593);
+    border-radius:20px;padding:28px;max-width:420px;width:100%;
+    text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5);
+    border:2px solid var(--accent);
+  }
+  .modal .e{font-size:3rem;margin-bottom:8px}
+  .modal h3{
+    font-size:1.4rem;margin-bottom:10px;
+    background:linear-gradient(90deg,var(--c1),var(--c2));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    background-clip:text;
+  }
+  .modal p{line-height:1.5;margin-bottom:14px;font-size:1rem}
+  .modal .close-btn{
+    padding:10px 24px;border-radius:20px;border:none;
+    background:var(--accent);color:#000;font-weight:800;cursor:pointer;
+    transition:all .25s;
+  }
+  .modal .close-btn:hover{transform:scale(1.05)}
+
+  @media(max-width:520px){
+    header{padding:10px 14px}
+    .nav-btn{padding:8px 12px;font-size:.8rem}
+    .score-bar{font-size:.8rem;padding:6px 10px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Dictat X / IX <span>&#x270F;&#xFE0F;</span></h1>
+  <div class="nav-btns">
+    <button class="nav-btn btn-aprenem active" onclick="showView('aprenem')">&#x1F50D; Aprenem</button>
+    <button class="nav-btn btn-reptes" onclick="showView('reptes')">&#x1F3AE; Reptes</button>
+    <button class="nav-btn btn-dictat" onclick="showView('dictat')">&#x1F3C6; Dictat Final</button>
+  </div>
+  <div class="score-bar">
+    <div class="score-pill">&#x2B50; <span id="totalStars">0</span></div>
+    <div class="score-pill">&#x1F4AF; <span id="totalPts">0</span></div>
+    <div id="streakBox" style="display:none" class="streak-on">&#x1F525; <span id="streakNum">0</span></div>
+  </div>
+</header>
+
+<!-- APRENEM VIEW -->
+<div id="aprenemView" class="view active">
+
+  <div class="rule-card">
+    <h2>&#x1F4DA; La regla de la X i la IX</h2>
+    <p style="opacity:.85;font-size:.95rem;margin-bottom:6px">
+      Per representar el so de la <b>X</b> de <i>xocolata</i> (com una "ch" suau) tenim dues maneres d'escriure-la:
+    </p>
+    <div class="rule-grid">
+      <div class="rule-box">
+        <div class="tag">REGLA 1</div>
+        <div class="big">X</div>
+        <div class="desc">A <b>principi</b> de paraula o <b>darrere de consonant</b>.</div>
+        <div class="ex">Exemples: <b>x</b>urro, <b>x</b>op, pan<b>x</b>a, pun<b>x</b>&oacute;, clen<b>x</b>a.</div>
+      </div>
+      <div class="rule-box">
+        <div class="tag">REGLA 2</div>
+        <div class="big">IX</div>
+        <div class="desc">Entre <b>vocals</b> (a/e/o/u) i a <b>final</b> de paraula.</div>
+        <div class="ex">Exemples: ca<b>ix</b>a, de<b>ix</b>a, a<b>ix</b>eta, pe<b>ix</b>, gu<b>ix</b>.</div>
+      </div>
+    </div>
+    <p style="opacity:.75;font-size:.85rem;margin-top:12px;text-align:center">
+      &#x1F4A1; Truc r&agrave;pid: si abans hi ha una <b>consonant</b> &rarr; <b>X</b>. Si abans hi ha una <b>vocal</b> &rarr; <b>IX</b>.
+    </p>
+  </div>
+
+  <div class="intro-card">
+    <h2>&#x1F4D6; El text del dictat</h2>
+    <p>Llegeix-lo a poc a poc. Les paraules <b>subratllades</b> s&oacute;n trampes amb el so de la X: toca-les per veure el truc.</p>
+    <div class="text-sample" id="textSample">
+      Avui els nens d'infantil han fet servir el <span class="key" data-w="punxó">punx&oacute;</span>.<br>
+      Tinc mal de <span class="key" data-w="panxa">panxa</span> perqu&egrave; he menjat moltes llaminadures.<br>
+      <span class="key" data-w="deixa">Deixa</span> la <span class="key" data-w="caixa">caixa</span> sota l'<span class="key" data-w="aixeta">aixeta</span>.<br>
+      La <span class="key" data-w="calaixera">calaixera</span> t&eacute; quatre <span class="key" data-w="calaixos">calaixos</span> plens de <span class="key" data-w="faixes">faixes</span>.<br>
+      Va caure un <span class="key" data-w="xàfec">x&agrave;fec</span> que em va deixar ben <span class="key" data-w="xop">xop</span>.<br>
+      Porta la <span class="key" data-w="clenxa">clenxa</span> torta.
+    </div>
+  </div>
+
+  <div class="intro-card" style="border-left-color:var(--c2)">
+    <h2>&#x1F9E0; Targetes de mem&ograve;ria</h2>
+    <p>Toca cada targeta per veure el truc. Llegeix-la, dis-la en veu alta i escriu-la a l'aire amb el dit.</p>
+  </div>
+
+  <div class="cards-grid" id="cardsGrid"></div>
+</div>
+
+<!-- REPTES VIEW -->
+<div id="reptesView" class="view">
+  <div class="game-selector">
+    <button class="game-btn g1 active" onclick="loadGame(1)">
+      <span class="ge">&#x1F4A1;</span>X o IX?
+      <span class="lvl">NIVELL 1</span>
+    </button>
+    <button class="game-btn g2" onclick="loadGame(2)">
+      <span class="ge">&#x1F50E;</span>Ca&ccedil;a la trampa
+      <span class="lvl">NIVELL 2</span>
+    </button>
+    <button class="game-btn g3" onclick="loadGame(3)">
+      <span class="ge">&#x1F9E0;</span>Mem&ograve;ria fla&scaron;
+      <span class="lvl">NIVELL 3</span>
+    </button>
+    <button class="game-btn g4" onclick="loadGame(4)">
+      <span class="ge">&#x26A1;</span>Velocitat
+      <span class="lvl">NIVELL 4</span>
+    </button>
+  </div>
+
+  <div class="game-area" id="gameArea"></div>
+</div>
+
+<!-- DICTAT VIEW -->
+<div id="dictatView" class="view">
+  <div id="dictatPanel"></div>
+</div>
+
+<div class="confetti-container" id="confetti"></div>
+
+<div class="modal-bg" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="e" id="modalEmoji">&#x1F4A1;</div>
+    <h3 id="modalTitle"></h3>
+    <p id="modalText"></p>
+    <p id="modalRule" style="font-size:.85rem;opacity:.85;background:rgba(255,255,255,.1);padding:8px 12px;border-radius:10px;margin-bottom:14px"></p>
+    <button class="close-btn" onclick="closeModal()">Entesos!</button>
+  </div>
+</div>
+
+<script>
+// ============= DATA =============
+// type: 'x' (so X amb la lletra X) o 'ix' (so X amb les lletres IX)
+const KEY_WORDS = [
+  {w:'punxó', type:'x', e:'\u{1F4CC}', trick:'PUNXÓ: la X va darrere de la N (consonant). N + X.', rule:'Regla 1: darrere de consonant escrivim X.'},
+  {w:'panxa', type:'x', e:'\u{1F9C1}', trick:'PANXA: la N empeny la X. Després de consonant sempre X.', rule:'Regla 1: darrere de consonant escrivim X.'},
+  {w:'deixa', type:'ix', e:'\u{1F44B}', trick:'DEIXA: entre la E i la A hi cau una "i" abans de la X → IX.', rule:'Regla 2: entre vocals escrivim IX.'},
+  {w:'caixa', type:'ix', e:'\u{1F4E6}', trick:'CAIXA: entre les dues A hi ha "ix". A + IX + A.', rule:'Regla 2: entre vocals escrivim IX.'},
+  {w:'aixeta', type:'ix', e:'\u{1F6BF}', trick:'AIXETA: l\'aigua surt entre la A i la E → A + IX + E.', rule:'Regla 2: entre vocals escrivim IX.'},
+  {w:'calaixera', type:'ix', e:'\u{1F5C4}\u{FE0F}', trick:'CALAIXERA: A + IX + E. La calaixera guarda les coses entre vocals.', rule:'Regla 2: entre vocals escrivim IX.'},
+  {w:'calaixos', type:'ix', e:'\u{1F5C3}\u{FE0F}', trick:'CALAIXOS: A + IX + O. Si la calaixera porta IX, els calaixos també.', rule:'Regla 2: entre vocals escrivim IX.'},
+  {w:'faixes', type:'ix', e:'\u{1F458}', trick:'FAIXES: A + IX + E. Les faixes apreten entre vocals.', rule:'Regla 2: entre vocals escrivim IX.'},
+  {w:'xàfec', type:'x', e:'\u{1F327}\u{FE0F}', trick:'XÀFEC: comença per X com xocolata. I porta accent obert: à.', rule:'Regla 1: a principi de paraula sempre X.'},
+  {w:'xop', type:'x', e:'\u{1F4A6}', trick:'XOP: comença per X. Quan estàs ben xop, l\'aigua entra per la X.', rule:'Regla 1: a principi de paraula sempre X.'},
+  {w:'clenxa', type:'x', e:'\u{1F485}', trick:'CLENXA: la X va darrere de la N (consonant), igual que PANXA.', rule:'Regla 1: darrere de consonant escrivim X.'}
+];
+
+// ============= GAMES =============
+
+// Game 1 (NIVELL 1) — X o IX?
+// Mostrem la paraula amb un buit (ex: "pan_a") i dues opcions: X / IX.
+const G1_FILLS = [
+  {full:'punxó', show:'pun_ó', missing:'x'},
+  {full:'panxa', show:'pan_a', missing:'x'},
+  {full:'clenxa', show:'clen_a', missing:'x'},
+  {full:'xop', show:'_op', missing:'x'},
+  {full:'xàfec', show:'_àfec', missing:'x'},
+  {full:'caixa', show:'ca_a', missing:'ix'},
+  {full:'deixa', show:'de_a', missing:'ix'},
+  {full:'aixeta', show:'a_eta', missing:'ix'},
+  {full:'calaixera', show:'cala_era', missing:'ix'},
+  {full:'calaixos', show:'cala_os', missing:'ix'},
+  {full:'faixes', show:'fa_es', missing:'ix'},
+  {full:'guix', show:'gu_', missing:'ix'}
+];
+
+// Game 2 (NIVELL 2) — Caça la trampa: tria la paraula ben escrita
+const G2_PAIRS = [
+  {ok:'panxa', ko:'paixa', ctx:'Tinc mal de ___.'},
+  {ok:'caixa', ko:'canxa', ctx:'Deixa la ___ sota l\'aixeta.'},
+  {ok:'punxó', ko:'puixó', ctx:'Els nens han fet servir el ___.'},
+  {ok:'aixeta', ko:'axeta', ctx:'L\'aigua surt per l\'___.'},
+  {ok:'xàfec', ko:'ixàfec', ctx:'Va caure un ___ molt fort.'},
+  {ok:'deixa', ko:'dexa', ctx:'___ la motxilla a terra.'},
+  {ok:'calaixera', ko:'calanxera', ctx:'La ___ té quatre calaixos.'},
+  {ok:'xop', ko:'ixop', ctx:'Vaig sortir ben ___ de la pluja.'},
+  {ok:'clenxa', ko:'cleixa', ctx:'Porta la ___ torta.'},
+  {ok:'faixes', ko:'fanxes', ctx:'Els calaixos eren plens de ___.'},
+  {ok:'peix', ko:'pex', ctx:'Per dinar he menjat ___.'},
+  {ok:'caixó', ko:'canxó', ctx:'Posa-ho dins del ___.'}
+];
+
+// Game 3 (NIVELL 3) — Memòria flash
+const G3_WORDS = ['punxó','panxa','deixa','caixa','aixeta','calaixera','calaixos','faixes','xàfec','xop','clenxa'];
+
+// Game 4 (NIVELL 4) — Velocitat (10 frases curtes amb 8s cadascuna)
+const G4_QUICK = [
+  {q:'Tinc mal de ___.', opts:['paixa','panxa'], ok:1},
+  {q:'Deixa la ___ sota l\'aixeta.', opts:['caixa','canxa'], ok:0},
+  {q:'Va caure un ___ molt fort.', opts:['ixàfec','xàfec'], ok:1},
+  {q:'Porta la ___ torta.', opts:['clenxa','cleixa'], ok:0},
+  {q:'L\'aigua surt per l\'___.', opts:['axeta','aixeta'], ok:1},
+  {q:'Els nens fan servir el ___.', opts:['puixó','punxó'], ok:1},
+  {q:'Em vaig quedar ben ___.', opts:['xop','ixop'], ok:0},
+  {q:'La ___ té quatre calaixos.', opts:['calanxera','calaixera'], ok:1},
+  {q:'Plens de ___ ben plegades.', opts:['faixes','fanxes'], ok:0},
+  {q:'Avui ___ la bici a casa.', opts:['dexa','deixa'], ok:1}
+];
+
+// Dictat per frases
+const DICTAT_FRASES = [
+  'Avui els nens d\'infantil han fet servir el punxó.',
+  'Tinc mal de panxa perquè he menjat moltes llaminadures.',
+  'Deixa la caixa sota l\'aixeta.',
+  'La calaixera té quatre calaixos plens de faixes.',
+  'Va caure un xàfec que em va deixar ben xop.',
+  'Porta la clenxa torta.'
+];
+
+// ============= STATE =============
+let totalPts=0, totalStars=0, streak=0;
+let curGame=1;
+let g1Idx=0, g1Score=0, g1Order=[];
+let g2Idx=0, g2Score=0, g2Order=[];
+let g3Idx=0, g3Score=0, g3Order=[], g3State='ready';
+let g4Idx=0, g4Score=0, g4Timer=null, g4Time=80, g4Order=[];
+let dictatIdx=0, dictatScores=[], dictatSlow=false;
+
+// ============= NAV =============
+function showView(v){
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(el=>el.classList.remove('active'));
+  document.getElementById(v+'View').classList.add('active');
+  document.querySelector('.btn-'+v).classList.add('active');
+  if(v==='reptes')loadGame(curGame);
+  if(v==='dictat')loadDictat();
+}
+
+function updateScore(){
+  document.getElementById('totalPts').textContent=totalPts;
+  document.getElementById('totalStars').textContent=totalStars;
+  const sb=document.getElementById('streakBox');
+  if(streak>=3){sb.style.display='flex';document.getElementById('streakNum').textContent=streak}
+  else sb.style.display='none';
+}
+
+function addPts(p){totalPts+=p;updateScore()}
+function addStar(){totalStars++;updateScore();confetti()}
+function bumpStreak(){streak++;updateScore();if(streak===3||streak===5||streak===10)addStar()}
+function breakStreak(){streak=0;updateScore()}
+
+// ============= APRENEM =============
+function buildCards(){
+  const grid=document.getElementById('cardsGrid');
+  KEY_WORDS.forEach((k)=>{
+    const card=document.createElement('div');
+    card.className='flip-card';
+    const typeLabel=k.type==='x'?'X · consonant/inici':'IX · entre vocals';
+    card.innerHTML=`
+      <div class="flip-inner">
+        <div class="flip-front">
+          <div class="word">${k.w}</div>
+          <div class="hint">paraula trampa</div>
+          <div class="type ${k.type}">${typeLabel}</div>
+          <div class="tap">&#x1F446; toca per al truc</div>
+        </div>
+        <div class="flip-back">
+          <div class="emoji">${k.e}</div>
+          <div class="trick">${k.trick}</div>
+          <div class="rule">${k.rule}</div>
+        </div>
+      </div>`;
+    card.onclick=()=>{
+      card.classList.toggle('flipped');
+      if(card.classList.contains('flipped')&&!card.dataset.seen){
+        card.dataset.seen='1';addPts(2);
+      }
+    };
+    grid.appendChild(card);
+  });
+}
+
+document.addEventListener('click',e=>{
+  if(e.target.classList.contains('key')){
+    const w=e.target.dataset.w;
+    const k=KEY_WORDS.find(x=>x.w===w);
+    if(k)showModal(k);
+  }
+});
+
+function showModal(k){
+  document.getElementById('modalEmoji').textContent=k.e;
+  document.getElementById('modalTitle').textContent=k.w;
+  document.getElementById('modalText').textContent=k.trick;
+  document.getElementById('modalRule').textContent=k.rule;
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal(){document.getElementById('modal').classList.remove('show')}
+
+// ============= REPTES =============
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
+
+function loadGame(n){
+  curGame=n;
+  document.querySelectorAll('.game-btn').forEach((b,i)=>b.classList.toggle('active',i===n-1));
+  if(g4Timer){clearInterval(g4Timer);g4Timer=null}
+  if(n===1){g1Idx=0;g1Score=0;g1Order=shuffle(G1_FILLS);renderG1()}
+  if(n===2){g2Idx=0;g2Score=0;g2Order=shuffle(G2_PAIRS);renderG2()}
+  if(n===3){g3Idx=0;g3Score=0;g3Order=shuffle(G3_WORDS);g3State='ready';renderG3()}
+  if(n===4){g4Idx=0;g4Score=0;g4Order=shuffle(G4_QUICK);renderG4()}
+}
+
+// --- G1: X o IX? ---
+function renderG1(){
+  if(g1Idx>=g1Order.length)return endGame(1,g1Score,g1Order.length);
+  const it=g1Order[g1Idx];
+  const opts=Math.random()<.5?['x','ix']:['ix','x'];
+  document.getElementById('gameArea').innerHTML=`
+    <div class="game-title">&#x1F4A1; X o IX?</div>
+    <div class="game-instruction">Quina lletra falta? Pensa: abans hi ha consonant o vocal?</div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${(g1Idx/g1Order.length)*100}%"></div></div>
+    <div class="question-text"><span class="word-show">${it.show.replace('_','<span class="blank">?</span>')}</span></div>
+    <div class="options" id="g1opts">
+      <button class="opt-btn" data-i="0">${opts[0].toUpperCase()}</button>
+      <button class="opt-btn" data-i="1">${opts[1].toUpperCase()}</button>
+    </div>
+    <div class="feedback" id="fb"></div>`;
+  document.querySelectorAll('#g1opts .opt-btn').forEach(b=>{
+    b.onclick=()=>g1Pick(opts[+b.dataset.i],it.missing,it.full,b);
+  });
+}
+function g1Pick(pick,ok,full,el){
+  document.querySelectorAll('.opt-btn').forEach(b=>b.disabled=true);
+  const fb=document.getElementById('fb');
+  if(pick===ok){
+    el.classList.add('correct');g1Score++;addPts(10);bumpStreak();
+    fb.className='feedback ok';fb.innerHTML='✅ La paraula és <b>'+full+'</b>';
+  }else{
+    el.classList.add('wrong');addPts(1);breakStreak();
+    document.querySelectorAll('.opt-btn').forEach(b=>{if(b.textContent.toLowerCase()===ok)b.classList.add('correct')});
+    const k=KEY_WORDS.find(x=>x.w===full);
+    fb.className='feedback ko';fb.innerHTML='❌ La paraula és <b>'+full+'</b>'+(k?'<small>'+k.rule+'</small>':'');
+  }
+  setTimeout(()=>{g1Idx++;renderG1()},pick===ok?900:2300);
+}
+
+// --- G2: Caça la trampa ---
+function renderG2(){
+  if(g2Idx>=g2Order.length)return endGame(2,g2Score,g2Order.length);
+  const it=g2Order[g2Idx];
+  const a=Math.random()<.5?[it.ok,it.ko]:[it.ko,it.ok];
+  document.getElementById('gameArea').innerHTML=`
+    <div class="game-title">&#x1F50E; Caça la trampa</div>
+    <div class="game-instruction">Quina paraula està ben escrita?</div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${(g2Idx/g2Order.length)*100}%"></div></div>
+    <div class="question-text">${it.ctx.replace('___','<span class="blank">_____</span>')}</div>
+    <div class="options" id="g2opts">
+      <button class="opt-btn" data-w="0">${a[0]}</button>
+      <button class="opt-btn" data-w="1">${a[1]}</button>
+    </div>
+    <div class="feedback" id="fb"></div>`;
+  document.querySelectorAll('#g2opts .opt-btn').forEach(b=>{
+    b.onclick=()=>g2Pick(a[+b.dataset.w],it.ok,b);
+  });
+}
+function g2Pick(pick,ok,el){
+  document.querySelectorAll('.opt-btn').forEach(b=>b.disabled=true);
+  const fb=document.getElementById('fb');
+  if(pick===ok){
+    el.classList.add('correct');g2Score++;addPts(10);bumpStreak();
+    fb.className='feedback ok';fb.innerHTML='✅ Correcte!';
+  }else{
+    el.classList.add('wrong');addPts(1);breakStreak();
+    document.querySelectorAll('.opt-btn').forEach(b=>{if(b.textContent===ok)b.classList.add('correct')});
+    const k=KEY_WORDS.find(x=>x.w===ok);
+    fb.className='feedback ko';fb.innerHTML='❌ La correcta era <b>'+ok+'</b>'+(k?'<small>'+k.trick+'</small>':'');
+  }
+  setTimeout(()=>{g2Idx++;renderG2()},pick===ok?900:2300);
+}
+
+// --- G3: Memòria flash ---
+function renderG3(){
+  if(g3Idx>=g3Order.length)return endGame(3,g3Score,g3Order.length);
+  const w=g3Order[g3Idx];
+  if(g3State==='ready'){
+    document.getElementById('gameArea').innerHTML=`
+      <div class="game-title">&#x1F9E0; Memòria flash</div>
+      <div class="game-instruction">Mira la paraula 3 segons. Després l\'has d\'escriure de memòria.</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(g3Idx/g3Order.length)*100}%"></div></div>
+      <div class="question-text">Paraula ${g3Idx+1} de ${g3Order.length}</div>
+      <div style="text-align:center;margin-top:20px">
+        <button class="check-btn" onclick="g3Show()">&#x1F441;&#xFE0F; Mostra'm la paraula</button>
+      </div>`;
+  }else if(g3State==='showing'){
+    document.getElementById('gameArea').innerHTML=`
+      <div class="game-title">&#x1F9E0; Memòria flash</div>
+      <div class="game-instruction">Mira-la bé... <span id="cd">3</span>s</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(g3Idx/g3Order.length)*100}%"></div></div>
+      <div class="question-text" style="font-size:2.5rem;background:linear-gradient(90deg,var(--c1),var(--c3));-webkit-background-clip:text;-webkit-text-fill-color:transparent">${w}</div>`;
+    let t=3;const tick=setInterval(()=>{t--;const cd=document.getElementById('cd');if(cd)cd.textContent=t;if(t<=0){clearInterval(tick);g3State='input';renderG3()}},1000);
+  }else if(g3State==='input'){
+    document.getElementById('gameArea').innerHTML=`
+      <div class="game-title">&#x270F;&#xFE0F; Ara escriu-la!</div>
+      <div class="game-instruction">Escriu la paraula que has vist (amb accents si en porta).</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(g3Idx/g3Order.length)*100}%"></div></div>
+      <input type="text" class="text-input" id="g3in" autocomplete="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter')g3Check()">
+      <div style="text-align:center"><button class="check-btn" onclick="g3Check()">Comprova</button></div>
+      <div class="feedback" id="fb"></div>`;
+    setTimeout(()=>document.getElementById('g3in').focus(),100);
+  }
+}
+function g3Show(){g3State='showing';renderG3()}
+function g3Check(){
+  const inp=document.getElementById('g3in');
+  const val=normalize(inp.value);
+  const ok=normalize(g3Order[g3Idx]);
+  const fb=document.getElementById('fb');
+  inp.disabled=true;
+  if(val===ok){
+    inp.classList.add('ok');g3Score++;addPts(15);bumpStreak();
+    fb.className='feedback ok';fb.innerHTML='✅ Perfecte!';
+  }else{
+    inp.classList.add('ko');addPts(2);breakStreak();
+    const k=KEY_WORDS.find(x=>x.w===g3Order[g3Idx]);
+    fb.className='feedback ko';fb.innerHTML='❌ La paraula era <b>'+g3Order[g3Idx]+'</b>'+(k?'<small>'+k.trick+'</small>':'');
+  }
+  setTimeout(()=>{g3Idx++;g3State='ready';renderG3()},val===ok?1000:2800);
+}
+
+function normalize(s){
+  return s.trim().toLowerCase().replace(/[''']/g,"'");
+}
+
+// --- G4: Velocitat ---
+function renderG4(){
+  if(g4Idx>=g4Order.length)return endGame(4,g4Score,g4Order.length);
+  const it=g4Order[g4Idx];
+  document.getElementById('gameArea').innerHTML=`
+    <div class="game-title">&#x26A1; Velocitat (8s)</div>
+    <div class="game-instruction">Ràpid! Tria la correcta abans que s\'acabi el temps.</div>
+    <div class="progress-bar"><div class="progress-fill" id="g4time" style="width:100%;background:linear-gradient(90deg,var(--c2),var(--c3),var(--ko))"></div></div>
+    <div class="question-text">${it.q.replace('___','<span class="blank">_____</span>')}</div>
+    <div class="options">
+      ${it.opts.map((o,i)=>`<button class="opt-btn" onclick="g4Pick(${i},${it.ok},this)">${o}</button>`).join('')}
+    </div>
+    <div class="feedback" id="fb"></div>
+    <div style="text-align:center;margin-top:8px;opacity:.6;font-size:.85rem">Q ${g4Idx+1}/${g4Order.length} · Encerts: ${g4Score}</div>`;
+  g4Time=80;
+  if(g4Timer)clearInterval(g4Timer);
+  g4Timer=setInterval(()=>{
+    g4Time--;
+    const bar=document.getElementById('g4time');
+    if(bar)bar.style.width=(g4Time/80*100)+'%';
+    if(g4Time<=0){clearInterval(g4Timer);g4Pick(-1,g4Order[g4Idx].ok,null)}
+  },100);
+}
+function g4Pick(pick,ok,el){
+  if(g4Timer){clearInterval(g4Timer);g4Timer=null}
+  document.querySelectorAll('.opt-btn').forEach(b=>b.disabled=true);
+  const fb=document.getElementById('fb');
+  const correctText=g4Order[g4Idx].opts[ok];
+  if(pick===ok){
+    el.classList.add('correct');g4Score++;addPts(8);bumpStreak();
+    fb.className='feedback ok';fb.innerHTML='✅ Ràpid i correcte!';
+  }else{
+    if(el)el.classList.add('wrong');
+    addPts(1);breakStreak();
+    document.querySelectorAll('.opt-btn').forEach(b=>{if(b.textContent===correctText)b.classList.add('correct')});
+    fb.className='feedback ko';
+    fb.innerHTML=(pick===-1?'⏰ Temps esgotat!':'❌')+' La correcta era <b>'+correctText+'</b>';
+  }
+  setTimeout(()=>{g4Idx++;renderG4()},pick===ok?700:1700);
+}
+
+function endGame(n,score,total){
+  const pct=Math.round(score/total*100);
+  let stars=0,msg='',emoji='';
+  if(pct>=90){stars=3;msg='Genial! Ets un crack de la X i la IX!';emoji='\u{1F31F}'}
+  else if(pct>=70){stars=2;msg='Molt bé! Una mica més i ho tens!';emoji='\u{1F60A}'}
+  else if(pct>=50){stars=1;msg='Vas pel bon camí. Torna a provar!';emoji='\u{1F4AA}'}
+  else{msg='Repassa les paraules trampa i torna-ho a intentar.';emoji='\u{1F4DA}'}
+  for(let i=0;i<stars;i++)addStar();
+  document.getElementById('gameArea').innerHTML=`
+    <div class="end-screen">
+      <div class="big-emoji">${emoji}</div>
+      <h2>Final del repte!</h2>
+      <div class="score-final">${score} / ${total}</div>
+      <div class="stars-final">${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}</div>
+      <div style="opacity:.85;margin-bottom:14px">${msg}</div>
+      <button class="restart-btn" onclick="loadGame(${n})">\u{1F504} Tornar a jugar</button>
+    </div>`;
+  if(stars>=2)confetti();
+}
+
+// ============= DICTAT FINAL =============
+function loadDictat(){
+  dictatIdx=0;dictatScores=[];
+  document.getElementById('dictatPanel').innerHTML=`
+    <div class="dictat-intro">
+      <h2>&#x1F3C6; Dictat final</h2>
+      <p>Et llegiré cada frase. Escriu-la i compara-la amb la correcta.</p>
+      <p style="font-size:.85rem;opacity:.7">Tens 6 frases i 2 comodins per frase: <b>X o IX?</b> i <b>Apòstrofs?</b></p>
+      <button class="start-btn" onclick="startDictat()">&#x1F680; Començar dictat</button>
+    </div>`;
+}
+
+function startDictat(){renderDictat()}
+
+function renderDictat(){
+  if(dictatIdx>=DICTAT_FRASES.length)return endDictat();
+  document.getElementById('dictatPanel').innerHTML=`
+    <div class="dictat-area">
+      <div class="frase-num">Frase ${dictatIdx+1} de ${DICTAT_FRASES.length}</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(dictatIdx/DICTAT_FRASES.length)*100}%"></div></div>
+      <div class="frase-audio">
+        <button class="audio-btn" onclick="playFrase(${dictatIdx})">&#x1F50A; Escolta la frase</button>
+        <button class="speed-toggle" onclick="toggleSpeed(this)">${dictatSlow?'\u{1F40C} Lent':'\u{1F407} Normal'}</button>
+        <div style="margin-top:10px;font-size:.85rem;opacity:.6">Toca tantes vegades com vulguis</div>
+      </div>
+      <div class="help-pills" id="helpPills">
+        <div class="help-pill" data-h="x" onclick="useHelp(this,${dictatIdx})">&#x1F4A1; X o IX?</div>
+        <div class="help-pill" data-h="a" onclick="useHelp(this,${dictatIdx})">&#x1F4A1; Apòstrofs?</div>
+      </div>
+      <textarea class="frase-input" id="fraseIn" placeholder="Escriu la frase aquí..." spellcheck="false" autocomplete="off"></textarea>
+      <div style="text-align:center"><button class="check-btn" onclick="checkFrase()">✅ Comprovar</button></div>
+      <div id="fraseResult"></div>
+    </div>`;
+  setTimeout(()=>{playFrase(dictatIdx);document.getElementById('fraseIn').focus()},300);
+}
+
+function toggleSpeed(btn){
+  dictatSlow=!dictatSlow;
+  btn.innerHTML=dictatSlow?'\u{1F40C} Lent':'\u{1F407} Normal';
+}
+
+function playFrase(i){
+  if(!('speechSynthesis' in window)){alert('El teu navegador no suporta veu. Demana al pare/mare que llegeixi.');return}
+  const u=new SpeechSynthesisUtterance(DICTAT_FRASES[i]);
+  u.lang='ca-ES';u.rate=dictatSlow?.55:.75;
+  const voices=speechSynthesis.getVoices();
+  const ca=voices.find(v=>v.lang.startsWith('ca'));
+  if(ca)u.voice=ca;
+  speechSynthesis.cancel();speechSynthesis.speak(u);
+}
+
+function useHelp(el,idx){
+  el.classList.add('used');
+  const h=el.dataset.h;
+  const f=DICTAT_FRASES[idx];
+  let msg='';
+  if(h==='x'){
+    const trampes=KEY_WORDS.filter(k=>f.toLowerCase().includes(k.w.toLowerCase())).map(k=>k.w);
+    msg='\u{1F4A1} Paraules amb el so de X en aquesta frase: '+(trampes.length?trampes.join(', '):'(cap)');
+  }
+  if(h==='a'){
+    const aps=(f.match(/[lmsndt]'\w+/gi)||[]);
+    msg='\u{1F4A1} Apòstrofs en aquesta frase: '+(aps.length?aps.join(', '):'(cap)');
+  }
+  alert(msg);
+}
+
+function checkFrase(){
+  const got=document.getElementById('fraseIn').value.trim();
+  const exp=DICTAT_FRASES[dictatIdx];
+  const errors=countErrors(got,exp);
+  dictatScores.push(errors);
+  const pts=Math.max(0,20-errors*3);addPts(pts);
+  if(errors===0){bumpStreak();addStar()}else if(errors<=2){bumpStreak()}else{breakStreak()}
+  document.getElementById('fraseResult').innerHTML=`
+    <div class="compare-area">
+      <div class="lbl">✅ Frase correcta</div>
+      <div class="correct-line">${exp}</div>
+      <div class="lbl" style="margin-top:10px">✏️ La teva frase</div>
+      <div class="your-line">${highlightDiff(got,exp)}</div>
+      <div style="margin-top:12px;text-align:center;font-size:1rem">
+        ${errors===0?'\u{1F389} <b>Perfecte!</b> Sense errors.':'<b>'+errors+' error'+(errors>1?'s':'')+'</b> en aquesta frase.'}
+      </div>
+      <div style="text-align:center;margin-top:10px">
+        <button class="check-btn" onclick="nextFrase()">${dictatIdx+1>=DICTAT_FRASES.length?'\u{1F3C1} Veure resultat':'\u{1F44D} Següent frase'}</button>
+      </div>
+    </div>`;
+  document.getElementById('fraseIn').disabled=true;
+}
+
+function tokenize(s){
+  return s.toLowerCase()
+    .replace(/[''']/g,"'")
+    .replace(/[.,;!?¡¿]/g,'')
+    .split(/\s+/).filter(Boolean);
+}
+
+function countErrors(got,exp){
+  const a=tokenize(got),b=tokenize(exp);
+  let err=Math.abs(a.length-b.length);
+  const len=Math.min(a.length,b.length);
+  for(let i=0;i<len;i++)if(a[i]!==b[i])err++;
+  return err;
+}
+
+function highlightDiff(got,exp){
+  const a=tokenize(got),b=tokenize(exp);
+  const len=Math.max(a.length,b.length);
+  const out=[];
+  for(let i=0;i<len;i++){
+    const w=a[i]||'___';
+    const c=b[i];
+    if(w===c)out.push('<span class="ok-word">'+w+'</span>');
+    else out.push('<span class="ko-word">'+w+'</span>');
+  }
+  return out.join(' ');
+}
+
+function nextFrase(){dictatIdx++;renderDictat()}
+
+function endDictat(){
+  const totalErr=dictatScores.reduce((a,b)=>a+b,0);
+  let stars=0,emoji='',msg='';
+  if(totalErr===0){stars=3;emoji='\u{1F3C6}';msg='PERFECTE! Zero errors. Ets un mestre de la X i la IX!'}
+  else if(totalErr<=3){stars=3;emoji='\u{1F31F}';msg='Excel·lent! Has dominat la regla.'}
+  else if(totalErr<=6){stars=2;emoji='\u{1F60A}';msg='Molt bé! Vas progressant.'}
+  else if(totalErr<=10){stars=1;emoji='\u{1F4AA}';msg='Bé! Repassa les paraules trampa i torna-ho a provar.'}
+  else{stars=0;emoji='\u{1F4DA}';msg='Cal més pràctica. Ves a "Aprenem" i fes els reptes.'}
+  for(let i=0;i<stars;i++)addStar();
+  document.getElementById('dictatPanel').innerHTML=`
+    <div class="dictat-area">
+      <div class="end-screen">
+        <div class="big-emoji">${emoji}</div>
+        <h2>Dictat acabat!</h2>
+        <div class="score-final">${totalErr} ${totalErr===1?'error':'errors'}</div>
+        <div class="stars-final">${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}</div>
+        <div style="opacity:.85;margin-bottom:14px">${msg}</div>
+        <div style="opacity:.7;font-size:.9rem;margin-bottom:14px">
+          ${dictatScores.map((e,i)=>'Frase '+(i+1)+': '+e+' '+(e===1?'error':'errors')).join(' · ')}
+        </div>
+        <button class="restart-btn" onclick="loadDictat()">\u{1F504} Repetir el dictat</button>
+      </div>
+    </div>`;
+  if(stars>=2)confetti();
+}
+
+// ============= CONFETTI =============
+function confetti(){
+  const cont=document.getElementById('confetti');
+  const colors=['#00BFFF','#00E676','#FF6D00','#E040FB','#FFD600'];
+  for(let i=0;i<60;i++){
+    const c=document.createElement('div');
+    c.className='confetti';
+    c.style.left=Math.random()*100+'%';
+    c.style.background=colors[Math.floor(Math.random()*colors.length)];
+    c.style.animationDelay=(Math.random()*.5)+'s';
+    c.style.animationDuration=(1.5+Math.random()*1.5)+'s';
+    cont.appendChild(c);
+    setTimeout(()=>c.remove(),3000);
+  }
+}
+
+// ============= INIT =============
+buildCards();
+updateScore();
+
+if('speechSynthesis' in window){
+  speechSynthesis.getVoices();
+  speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
+}
+</script>
+</body>
+</html>
